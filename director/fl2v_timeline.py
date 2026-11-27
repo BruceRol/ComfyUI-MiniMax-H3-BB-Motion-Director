@@ -145,6 +145,7 @@ def _normalize_shots(raw_shots: list | None, *, frame_rate: float = 24.0) -> lis
                 ).strip()
                 or DEFAULT_FL2V_NEGATIVE,
                 "contextLink": item.get("contextLink") or item.get("context_link"),
+                "seed": item.get("seed"),
             }
         )
         cursor += fc
@@ -413,6 +414,7 @@ def _normalize_keyframes(raw: list[dict] | None) -> list[dict]:
                 "isStartFrame": is_start,
                 "isEndFrame": is_end,
                 "endOnly": _as_bool(item.get("endOnly") or item.get("end_only")),
+                "seed": item.get("seed"),
                 "_breakBefore": _as_bool(
                     item.get("breakBefore") or item.get("break_before") or item.get("disconnect")
                 ),
@@ -481,6 +483,7 @@ def _expand_shots(keyframes: list[dict]) -> list[dict[str, Any]]:
                         "timeline_start": int(kf.get("start") or 0),
                         "prompt": kf.get("prompt") or "",
                         "negativePrompt": kf.get("negativePrompt") or DEFAULT_FL2V_NEGATIVE,
+                        "seed": kf.get("seed"),
                     }
                 )
             else:
@@ -494,6 +497,7 @@ def _expand_shots(keyframes: list[dict]) -> list[dict[str, Any]]:
                         "timeline_start": int(kf.get("start") or 0),
                         "prompt": kf.get("prompt") or "",
                         "negativePrompt": kf.get("negativePrompt") or DEFAULT_FL2V_NEGATIVE,
+                        "seed": kf.get("seed"),
                     }
                 )
             continue
@@ -515,6 +519,7 @@ def _expand_shots(keyframes: list[dict]) -> list[dict[str, Any]]:
                 "timeline_start": int(kf.get("start") or 0),
                 "prompt": kf.get("prompt") or "",
                 "negativePrompt": kf.get("negativePrompt") or DEFAULT_FL2V_NEGATIVE,
+                "seed": kf.get("seed"),
             }
         )
     return shots
@@ -545,6 +550,7 @@ def build_fl2v_director_plan(
         SegmentPlan,
         SegmentRef,
         _parse_run_selection,
+        _resolve_seed,
         _run_selection_enabled,
         _resolve_export_mode,
     )
@@ -708,6 +714,7 @@ def build_fl2v_director_plan(
                 refs=refs,
                 negative_prompt=shot_negative,
                 source_clip=source_clip,
+                seed=_resolve_seed(shot.get("seed")),
                 context_link=parse_context_link(shot, plan_index),
             )
         )

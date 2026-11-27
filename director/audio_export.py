@@ -48,8 +48,13 @@ def resolve_audio_mode(plan) -> str:
     if task_key not in VIDEO_EDIT_AUDIO_TASKS:
         return AUDIO_MODE_GENERATE
 
-    out = (getattr(plan, "raw", None) or {}).get("output") or {}
-    raw = str(out.get("audioMode") or out.get("audio_mode") or AUDIO_MODE_GENERATE).strip().lower()
+    raw = str(
+        (getattr(plan, "raw", None) or {}).get("audioMode")
+        or ((getattr(plan, "raw", None) or {}).get("global") or {}).get("audioMode")
+        or ((getattr(plan, "raw", None) or {}).get("output") or {}).get("audioMode")
+        or ((getattr(plan, "raw", None) or {}).get("output") or {}).get("audio_mode")
+        or AUDIO_MODE_GENERATE
+    ).strip().lower()
     aliases = {
         "generate": AUDIO_MODE_GENERATE,
         "generated": AUDIO_MODE_GENERATE,

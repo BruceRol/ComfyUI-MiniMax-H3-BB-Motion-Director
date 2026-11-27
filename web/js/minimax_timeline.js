@@ -17,6 +17,7 @@ import {
     CUSTOM_ASPECT_RATIO,
     DEFAULT_ASPECT_RATIO,
     DEFAULT_MEGAPIXELS,
+    buildSeedControl,
     defaultDurationSec,
     defaultFrameCount,
     durationToClampedMiniMaxFrames,
@@ -37,6 +38,8 @@ import {
     newBatchSegment,
     NO_VIDEO_UPLOAD_TASKS,
     normalizeAspectRatioLabel,
+    normalizeSeedValue,
+    randomSeedValue,
     parseMegapixelsInput,
     clampMegapixels,
     refAudioLabel,
@@ -132,11 +135,10 @@ import {
     aspectDisplayLabel,
     t,
     taskDisplayLabel,
-} from "./minimax_i18n.js?boot=i18n_en_v2";
+} from "./minimax_i18n.js?boot=i18n_en_v5";
 import {
     getSamplingConnectionState,
     repairDirectorGroupWidgetWorkflow,
-    seedControlModeFromWidgets,
 } from "./minimax_sampling_ui.js";
 import {
     createDirectorModal,
@@ -157,7 +159,7 @@ import {
     mountMixedUI,
     syncMixedGlobalsFromWidgets,
 } from "./minimax_mixed_ui.mjs?boot=mixed_issue16_v3";
-import { normalizeMixedTimeline } from "./minimax_mixed_state.mjs?boot=mixed_native_v6";
+import { normalizeMixedTimeline } from "./minimax_mixed_state.mjs?boot=mixed_native_v8";
 
 const RULER_H = 24;
 const SEG_LABEL_H = 20;
@@ -349,11 +351,9 @@ function stripTimelineEphemeralFields(timeline) {
 const HIDDEN_WIDGETS = [
     "timeline_data", "total_frames", "width", "height", "ref_max_size",
     "task_type", "global_prompt", "frame_rate", "cfg", "postprocess_config",
-    // seed stays visible under the sampling group (with control_after_generate)
 ];
 
 const DIRECTOR_WIDGET_LABEL_KEYS = {
-    seed: "widget.seed",
     motion_context_enabled: "widget.motionContextEnabled",
     context_length: "widget.contextLength",
     source_overlap_frames: "widget.sourceBridgeEnabled",
@@ -365,8 +365,6 @@ const DIRECTOR_WIDGET_LABEL_KEYS = {
     dirname_prefix: "widget.dirnamePrefix",
     pix_fmt: "widget.pixFmt",
     crf: "widget.crf",
-    control_after_generate: "widget.controlAfterGenerate",
-    "control after generate": "widget.controlAfterGenerate",
 };
 
 const DIRECTOR_WIDGET_TOOLTIP_KEYS = {
@@ -396,10 +394,7 @@ const DIRECTOR_GROUP_LABEL_KEYS = {
 function applyDirectorWidgetLabels(node) {
     for (const w of node.widgets || []) {
         const name = String(w.name || "");
-        const key = DIRECTOR_WIDGET_LABEL_KEYS[name]
-            || (/control[_\s]?after[_\s]?generate/i.test(name)
-                ? "widget.controlAfterGenerate"
-                : null);
+        const key = DIRECTOR_WIDGET_LABEL_KEYS[name];
         if (key) {
             w.label = t(key);
             if (w.options) w.options.label = w.label;
@@ -436,14 +431,6 @@ function applyDirectorWidgetLabels(node) {
             w._bdGroupLabel = label;
             w.value = label;
             if (w.element) w.element.textContent = label;
-        }
-        // Linked seed → control_after_generate combo (ComfyUI core).
-        for (const linked of w.linkedWidgets || []) {
-            const ln = String(linked?.name || linked?.label || "");
-            if (/control[_\s]?after[_\s]?generate/i.test(ln)) {
-                linked.label = t("widget.controlAfterGenerate");
-                if (linked.options) linked.options.label = linked.label;
-            }
         }
     }
     refreshSamplingModeUi(node);
@@ -1365,7 +1352,7 @@ const STYLES = `
 .bd-toolbar{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;gap:6px;width:100%}
 .bd-toolbar-left{display:flex;align-items:flex-start;gap:6px;flex:1 1 auto;min-width:0}
 .bd-task-anchor{display:flex;align-items:center;flex:0 0 auto;order:0}
-.bd-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1 1 auto;min-width:0;order:1}
+.bd-actions,.bd-seed-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1 1 auto;min-width:0;order:1}
 .bd-smart-split-msg{width:100%;box-sizing:border-box;font-size:11px;line-height:1.4;color:#f66;padding:0 2px;min-height:0}
 .bd-smart-split-msg.hidden{display:none!important}
 .bd-smart-split-msg.ok{color:#8c8}
@@ -1395,7 +1382,7 @@ const STYLES = `
 .bd-split{display:block;width:100%;box-sizing:border-box}
 .bd-player{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
 .bd-btn{background:#222;color:#e0e0e0;border:1px solid #111;border-radius:4px;padding:6px 12px;font-size:11px;line-height:1.35;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center}
-.bd-actions>.bd-btn{height:29px;min-height:29px}
+.bd-actions>.bd-btn,.bd-seed-actions>.bd-btn{height:29px;min-height:29px}
 .bd-btn:hover{background:#333;border-color:#555}
 .bd-btn-danger:hover{background:#4a1515;border-color:#c44;color:#faa}
 .bd-split-edit-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;box-sizing:border-box;padding:6px 10px;margin:0 0 4px;background:#241818;border:1px solid #633;border-radius:6px}
@@ -1565,6 +1552,9 @@ const STYLES = `
 .bd-continuous-ref label{display:flex;align-items:center;gap:4px;cursor:pointer}
 .bd-continuous-ref input[type="checkbox"]{width:14px;height:14px;margin:0;cursor:pointer;accent-color:#4fff8f}
 .bd-gen-fc-row{display:flex;align-items:center;gap:6px;margin-top:6px}
+.bd-seed-field{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#ddd;font-size:11px}
+.bd-seed-field input{width:112px}
+.bd-seed-field .bd-btn{padding:4px 8px;font-size:11px}
 ${IMAGE_BATCH_STYLES}
 ${FL2V_STYLES}
 @media(max-width:768px){
@@ -1971,10 +1961,16 @@ function hideWidget(w) {
     if (w.element) w.element.style.display = "none";
 }
 
-function parseTimeline(raw, totalFrames, fps) {
+// Storyline seeds come from minimax_gen_timeline.js (normalizeSeedValue / randomSeedValue):
+// the Editor owns them, one fixed value per segment. There is no node seed widget and no
+// storyline base seed: the Editor default seed is used for new segments and for a segment
+// that has no explicit seed yet.
+
+function parseTimeline(raw, totalFrames, fps, defaultSeed = 0) {
     const total = totalFrames || 124;
+    const defaultSeedValue = normalizeSeedValue(defaultSeed) ?? 0;
     const base = {
-        version: 4,
+        version: 5,
         editMode: "global",
         totalFrames: total,
         frameRate: coerceTimelineFps(fps || 24),
@@ -1989,6 +1985,8 @@ function parseTimeline(raw, totalFrames, fps) {
         videoClips: [],
         global: { taskType: "", prompt: "", refs: [], refAudios: [], refVideos: [], referenceVideo: {}, continuousReference: false },
         output: {
+            // UI state only. Resolution, export mode and the run settings are Renderer
+            // node inputs; the plan builder reads this block as a legacy-workflow fallback.
             // v2v/rv2v default: scale by long edge (preserve aspect). Fixed = center-crop.
             mode: "long_edge",
             aspectRatio: DEFAULT_ASPECT_RATIO,
@@ -2001,13 +1999,12 @@ function parseTimeline(raw, totalFrames, fps) {
         },
         runSelectEnabled: false,
         runSelection: [],
-        liveTaePreview: true,
-        segments: [{ id: uid(), start: 0, length: total, prompt: "", taskType: "", refs: [], refAudios: [], referenceVideo: {} }],
+        segments: [{ id: uid(), start: 0, length: total, prompt: "", taskType: "", seed: defaultSeedValue, refs: [], refAudios: [], referenceVideo: {} }],
     };
     if (!raw?.trim()) return base;
     try {
         const data = JSON.parse(raw);
-        data.version = data.version || 4;
+        data.version = data.version || 5;
         data.editMode = data.editMode || "global";
         data.frameRate = coerceTimelineFps(data.frameRate ?? fps ?? 24);
         data.video = data.video || { fileName: "", frames: [] };
@@ -2068,10 +2065,11 @@ function parseTimeline(raw, totalFrames, fps) {
         }
         if (!data.segments?.length) {
             const n = data.totalFrames || data.video.sourceFrameCount || legacyFrames || total;
-            data.segments = [{ id: uid(), start: 0, length: Math.max(MIN_SEG, n), prompt: "", taskType: "", refs: [], refAudios: [], referenceVideo: {} }];
+            data.segments = [{ id: uid(), start: 0, length: Math.max(MIN_SEG, n), prompt: "", taskType: "", seed: defaultSeedValue, refs: [], refAudios: [], referenceVideo: {} }];
         }
         for (const seg of data.segments) {
             if (!seg.id) seg.id = uid();
+            seg.seed = normalizeSeedValue(seg.seed) ?? defaultSeedValue;
             if (seg.length == null && seg.end != null) seg.length = seg.end - seg.start;
             if (seg.frameCount == null && seg.length != null) seg.frameCount = seg.length;
             seg.refs = seg.refs || [];
@@ -2089,8 +2087,6 @@ function parseTimeline(raw, totalFrames, fps) {
         }
         data.runSelectEnabled = !!data.runSelectEnabled;
         data.runSelection = Array.isArray(data.runSelection) ? data.runSelection.map((i) => parseInt(i, 10)).filter((i) => i >= 0) : [];
-        // Default on when missing (older timelines).
-        data.liveTaePreview = data.liveTaePreview !== false && data.live_tae_preview !== false;
         if (data.timelineMode === "fl2v" || resolveTaskKey(data.global?.taskType || "") === "fl2v") {
             data.timelineMode = "fl2v";
             data.editMode = "segment";
@@ -2262,16 +2258,12 @@ class MiniMaxH3MotionDirectorEditor {
         this.heightWidget = this.widget("height");
         this.refMaxWidget = this.widget("ref_max_size");
         this.postprocessWidget = this.widget("postprocess_config");
-        this._hadSerializedPostprocessConfig = !!String(this.postprocessWidget?.value || "").trim();
         this.postprocessStore = getNodePostprocessStore(this.node)
             || new PostprocessConfigStore(this.postprocessWidget);
 
         const initTotal = Math.max(0, parseInt(this.totalFramesWidget?.value || 124, 10));
         const initFps = coerceTimelineFps(this.frameRateWidget?.value || 24);
         this.timeline = this._loadNativeTimelineState(this.timelineWidget?.value, initTotal, initFps);
-        if (!this._hadSerializedPostprocessConfig) {
-            this.postprocessStore.patch("preview", "enabled", this.timeline.liveTaePreview !== false);
-        }
         const initPhase = (label, callback) => {
             try { return callback(); }
             catch (error) {
@@ -2529,7 +2521,7 @@ class MiniMaxH3MotionDirectorEditor {
     buildTimelinePayload() {
         if (this.isMixedMode()) return this._mixedPayload();
         this.ensureContextLinks();
-        this.timeline.seedMode = seedControlModeFromWidgets(this.node?.widgets || []);
+        this._syncSeedState();
         if (this.isFl2vMode()) {
             const fl = buildFl2vPayloadFields(this);
             const outMode = this.timeline.output?.mode || "long_edge";
@@ -2601,6 +2593,7 @@ class MiniMaxH3MotionDirectorEditor {
                         prompt: clean.prompt || "",
                         negativePrompt: clean.negativePrompt || "",
                         taskType: clean.taskType || "",
+                        seed: clean.seed,
                         refs: clean.refs || [],
                         refAudios: clean.refAudios || [],
                         refVideos: clean.refVideos || [],
@@ -2666,7 +2659,7 @@ class MiniMaxH3MotionDirectorEditor {
             || (frameMap.length ? 0 : this.getTotalFrames());
         return {
             ...timelineBody,
-            version: 4,
+            version: 5,
             timelineMode: "video",
             totalFrames: this.getTotalFrames(),
             frameRate: this.getFrameRate(),
@@ -2762,6 +2755,9 @@ class MiniMaxH3MotionDirectorEditor {
                         <button type="button" data-a="mode-segment" data-i18n="toolbar.modeSegment">Segment</button>
                     </div>
                     <span class="bd-video-tag" data-r="video-name" data-i18n="toolbar.noVideo">No video uploaded</span>
+                  </div>
+                  <div class="bd-actions bd-seed-actions">
+                    <button type="button" class="bd-btn" data-a="change-seeds" data-i18n="toolbar.changeSeeds" data-i18n-title="tooltip.changeSeeds">Change seeds</button>
                   </div>
                 </div>
                 <div class="bd-right">
@@ -2900,7 +2896,10 @@ class MiniMaxH3MotionDirectorEditor {
         bottom.className = "bd-split";
         bottom.innerHTML = `
             <div class="bd-panel" data-r="global-panel">
-                <b data-r="global-panel-title" data-i18n="panel.globalPromptAndRefs">Global prompt & refs (Picture 1–9)</b>
+                <div class="bd-seg-head" data-r="global-panel-head">
+                    <b data-r="global-panel-title" data-i18n="panel.globalPromptAndRefs">Global prompt & refs (Picture 1–9)</b>
+                    <span class="bd-seed-field" data-r="global-seed-field"></span>
+                </div>
                 <div class="bd-prompt-layout" data-r="global-prompt-layout">
                     <div class="bd-refs-col" data-r="global-refs-col">
                         <div class="bd-refs-images-wrap" data-r="global-refs-images-wrap">
@@ -2943,6 +2942,7 @@ class MiniMaxH3MotionDirectorEditor {
                 <div class="bd-seg-head">
                     <b data-r="seg-label" data-i18n="panel.segmentN">Segment 1</b>
                     <div class="bd-meta" data-r="seg-info"></div>
+                    <span class="bd-seed-field" data-r="seg-seed-field"></span>
                 </div>
                 <div class="bd-prompt-layout" data-r="seg-prompt-layout">
                     <div class="bd-refs-col" data-r="seg-refs-col">
@@ -3063,6 +3063,22 @@ class MiniMaxH3MotionDirectorEditor {
         this.continuousRefCb = this.root.querySelector('[data-r="continuous-ref-cb"]');
         this.genGlobalImg = this.root.querySelector('[data-r="gen-global-img"]');
         this.genSegImg = this.root.querySelector('[data-r="gen-seg-img"]');
+        // Seed controls live in each mode's own head (batch card, fl2v shot, Mixed
+        // card); the two panel heads below are the shared ones for Global/Segment modes.
+        // The Global head edits the Editor default seed, the Segment head the selected
+        // segment. Every control is registered so "Change seeds" refreshes all of them.
+        this.seedControls = new Map();
+        for (const selector of ['[data-r="global-seed-field"]', '[data-r="seg-seed-field"]']) {
+            const slot = this.root.querySelector(selector);
+            if (!slot) continue;
+            const isDefault = selector === '[data-r="global-seed-field"]';
+            const control = this.makeSeedControl(this._seedIndex(), {
+                key: `panel:${selector}`,
+                isDefault,
+                keys: isDefault ? { label: "panel.defaultSeed", title: "panel.defaultSeedTooltip" } : {},
+            });
+            slot.appendChild(control.el);
+        }
         this.genGlobalFcRow = this.root.querySelector('[data-r="gen-global-fc-row"]');
         this.genSegFcRow = this.root.querySelector('[data-r="gen-seg-fc-row"]');
         this.genDefaultFc = this.root.querySelector('[data-r="gen-default-fc"]');
@@ -3134,6 +3150,7 @@ class MiniMaxH3MotionDirectorEditor {
         bind('[data-a="split"]', () => this.splitAtFrame(this.currentFrame));
         bind('[data-a="equal"]', () => this.equalSplit());
         bind('[data-a="smart-split"]', () => { void this.smartSplit(); });
+        bind('[data-a="change-seeds"]', () => this.randomizeAllSeeds());
         bind('[data-a="del-split"]', () => this.deleteSelectedSplitPoint());
         bind('[data-a="run-select-toggle"]', () => this.toggleRunSelectMode());
         bind('[data-a="del"]', () => this.deleteSelectedSegment());
@@ -3792,14 +3809,14 @@ class MiniMaxH3MotionDirectorEditor {
                     if (this.node?.id != null) this.mixedTimeline.nodeId = String(this.node.id);
                     this._mixedLoadedFromSerialized = true;
                     // Mixed schema must never pass through legacy video/batch/FL2V normalizers.
-                    return parseTimeline("", totalFrames, fps);
+                    return parseTimeline("", totalFrames, fps, this.getDefaultSeed());
                 }
             } catch {
                 // Legacy parser below owns malformed/non-Mixed timeline handling.
             }
         }
         this._mixedLoadedFromSerialized = false;
-        return parseTimeline(raw, totalFrames, fps);
+        return parseTimeline(raw, totalFrames, fps, this.getDefaultSeed());
     }
 
     _ensureMixedTimeline() {
@@ -3942,7 +3959,7 @@ class MiniMaxH3MotionDirectorEditor {
             child.classList?.toggle("hidden", !!active);
         }
         for (const element of this.root?.querySelectorAll?.(
-            ".bd-actions, .bd-smart-split-msg",
+            ".bd-actions:not(.bd-seed-actions), .bd-smart-split-msg",
         ) || []) {
             element.classList?.toggle("hidden", !!active);
         }
@@ -4034,6 +4051,124 @@ class MiniMaxH3MotionDirectorEditor {
         this.node?.setDirtyCanvas?.(true, true);
     }
 
+    // Editor default seed (UI state, never storyline content): used for new segments
+    // and for a segment that has no explicit seed yet.
+    getDefaultSeed() {
+        if (this.defaultSeed == null) this.defaultSeed = randomSeedValue();
+        return normalizeSeedValue(this.defaultSeed) ?? 0;
+    }
+
+    // Materialize the storyline seeds before serializing: every segment carries its
+    // own explicit seed, falling back to the Editor default.
+    _syncSeedState() {
+        const fallback = this.getDefaultSeed();
+        for (const seg of this._seedSegments()) {
+            seg.seed = normalizeSeedValue(seg.seed) ?? fallback;
+        }
+        return fallback;
+    }
+
+    _seedSegments() {
+        // Mixed owns its state through the controller; the normalized copy is only a mirror.
+        if (this.isMixedMode()) return this._mixedController?.state?.segments || this.mixedTimeline?.segments || [];
+        // fl2v owns its shots; the derived segments are rebuilt from them on sync.
+        if (this.isFl2vMode()) return this.timeline?.shots || [];
+        return this.timeline?.segments || [];
+    }
+
+    _seedIndex() {
+        if (!this.isMixedMode()) return this.selectedIndex;
+        return this._mixedController?.selectedIndex ?? this.selectedIndex;
+    }
+
+    _selectedSeedSegment() {
+        return this._seedSegments()[this._seedIndex()] || null;
+    }
+
+    // Effective seed of a segment: its own seed, or the Editor default when not set.
+    segmentSeed(index) {
+        return normalizeSeedValue(this._seedSegments()[index]?.seed) ?? this.getDefaultSeed();
+    }
+
+    setSegmentSeed(index, seed) {
+        const value = normalizeSeedValue(seed);
+        if (value == null) return;
+        if (this.isMixedMode()) {
+            this._mixedController?.setSegmentSeed(index, value);
+            return;
+        }
+        const seg = this._seedSegments()[index];
+        if (!seg) return;
+        seg.seed = value;
+        this._refreshSeedControls();
+        this.scheduleTimelineSync();
+        this.render();
+    }
+
+    randomizeSegmentSeed(index) {
+        this.setSegmentSeed(index, randomSeedValue());
+    }
+
+    // Builds and registers one seed control for a segment. Panel-head controls use a
+    // "panel:*" key and follow the current selection; card controls ("card:N") are fixed.
+    // `isDefault` marks the Global panel head: it edits the Editor default seed instead
+    // of one segment, and applying it sets every segment.
+    makeSeedControl(index, { tr = t, keys = {}, onSet, key = `card:${index}`, isDefault = false } = {}) {
+        const entry = { key, index, panel: key.startsWith("panel:"), isDefault };
+        const resolve = () => (entry.panel ? this._seedIndex() : entry.index);
+        const control = buildSeedControl({
+            tr,
+            keys,
+            value: entry.isDefault ? this.getDefaultSeed() : this.segmentSeed(index),
+            onSet: (seed) => (onSet
+                ? onSet(seed)
+                : (entry.isDefault ? this.setDefaultSeed(seed) : this.setSegmentSeed(resolve(), seed))),
+        });
+        entry.control = control;
+        (this.seedControls || (this.seedControls = new Map())).set(key, entry);
+        return control;
+    }
+
+    // Refresh every registered seed control (panel heads, batch cards, fl2v shots, Mixed cards).
+    _refreshSeedControls() {
+        for (const entry of this.seedControls?.values() || []) {
+            const control = entry.control;
+            if (!control?.el?.isConnected) continue;
+            const index = entry.panel ? this._seedIndex() : entry.index;
+            control.setValue(entry.isDefault ? this.getDefaultSeed() : this.segmentSeed(index));
+        }
+    }
+
+    // The Global panel head control: the default seed for new segments, applied to
+    // every segment when the user changes it.
+    setDefaultSeed(seed) {
+        const value = normalizeSeedValue(seed) ?? 0;
+        this.defaultSeed = value;
+        const segments = this._seedSegments();
+        if (this.isMixedMode() && this._mixedController?.setSegmentSeeds) {
+            this._mixedController.setSegmentSeeds(segments.map(() => value));
+        } else {
+            for (const seg of segments) seg.seed = value;
+        }
+        this._refreshSeedControls();
+        this.scheduleTimelineSync();
+        this.render();
+    }
+
+    randomizeAllSeeds() {
+        // "Change seeds" gives every segment its own seed; the Editor default seed is
+        // only the value used for new segments, so it is left alone.
+        const segments = this._seedSegments();
+        if (this.isMixedMode() && this._mixedController?.setSegmentSeeds) {
+            this._mixedController.setSegmentSeeds(segments.map(() => randomSeedValue()));
+            return;
+        }
+        for (const seg of segments) seg.seed = randomSeedValue();
+        this._refreshSeedControls();
+        this.scheduleTimelineSync();
+        this.render();
+    }
+
     _mixedPayload() {
         const state = this._syncMixedFromSharedWidgets();
         this._normalizeMixedRunSelection();
@@ -4041,6 +4176,10 @@ class MiniMaxH3MotionDirectorEditor {
         state.output.audioMode = "generate";
         if (this.node?.id != null) state.nodeId = String(this.node.id);
         this.mixedTimeline = normalizeMixedTimeline(state);
+        const fallback = this.getDefaultSeed();
+        for (const seg of this.mixedTimeline.segments || []) {
+            seg.seed = normalizeSeedValue(seg.seed) ?? fallback;
+        }
         return this._cloneMixedValue(this.mixedTimeline);
     }
 
@@ -5543,6 +5682,7 @@ class MiniMaxH3MotionDirectorEditor {
         if (this.isMixedMode()) {
             this._enterMixedNative(this._standaloneDirectorMode);
             this.updateVideoNameLabel();
+            this._refreshSeedControls();
             return;
         }
         const global = this.isGlobalMode();
@@ -5554,6 +5694,7 @@ class MiniMaxH3MotionDirectorEditor {
         });
         if (!global) this.updateSelectionUI();
         else if (taskUsesReferenceVideo(this.getTaskKey())) this.renderRefVideoSlot();
+        this._refreshSeedControls();
         this.updateLiveSamplePanel();
     }
 
@@ -8969,6 +9110,7 @@ class MiniMaxH3MotionDirectorEditor {
             if (this.globalPrompt._mmxMentionController) this.globalPrompt._mmxMentionController.setValue(value);
             else this.globalPrompt.value = value;
         }
+        this._refreshSeedControls();
         this.syncNegativeFromWidget();
         updateFl2vToolbarBtns(this);
         updateR2vToolbarBtns(this);
@@ -9010,6 +9152,7 @@ class MiniMaxH3MotionDirectorEditor {
         const segKey = resolveTaskKey(liveSeg.taskType || this.timeline.global?.taskType || this.getTaskKey());
         this.segLabel.textContent = t("panel.segmentN", { n: this.selectedIndex + 1 });
         this._updateSegInfoFromSegment(liveSeg);
+        this._refreshSeedControls();
         const value = liveSeg.prompt || "";
         if (this.segPrompt._mmxMentionController) this.segPrompt._mmxMentionController.setValue(value);
         else this.segPrompt.value = value;
@@ -9541,7 +9684,6 @@ class MiniMaxH3MotionDirectorEditor {
 
     toggleLiveTaePreview() {
         this.postprocessStore?.patch("preview", "enabled", !this.isLiveTaePreviewEnabled());
-        this.timeline.liveTaePreview = this.isLiveTaePreviewEnabled();
         this.refreshLiveTaePreviewButton();
         this.updateLiveSamplePanel();
         this.scheduleTimelineSync();
@@ -9757,6 +9899,7 @@ class MiniMaxH3MotionDirectorEditor {
         const parts = [];
         if (detail.frames_label) parts.push(detail.frames_label);
         if (detail.task_key) parts.push(detail.task_key);
+        if (detail.seed != null) parts.push(t("run.detailSeed", { seed: detail.seed }));
         const elapsedSeconds = Math.max(0, Number(detail.elapsed_seconds) || 0);
         const phaseElapsedSeconds = Math.max(0, Number(detail.phase_elapsed_seconds) || 0);
         const fmtElapsed = (seconds) => {
@@ -10207,9 +10350,8 @@ app.registerExtension({
             const r = onCreated?.apply(this, arguments);
             normalizeDirectorOutputs(this);
             applyDirectorWidgetLabels(this);
-            // ComfyUI may attach seed's control_after_generate combo after onNodeCreated.
+            // Group headers may be re-resolved after widget construction.
             queueMicrotask(() => applyDirectorWidgetLabels(this));
-            setTimeout(() => applyDirectorWidgetLabels(this), 0);
             this.size = [620, 420];
 
             // Idempotent: avoid a second DOM stack if onNodeCreated is wrapped twice.

@@ -8,11 +8,11 @@ import {
     normalizeMixedTimeline,
     referencedDependents,
     validateMixedReferences,
-} from "./minimax_mixed_state.mjs?boot=mixed_native_v6";
+} from "./minimax_mixed_state.mjs?boot=mixed_native_v8";
 import { inputRelativePath, materializeMaterial } from "./minimax_material_library_api.mjs";
 import { pickMixedMaterial } from "./minimax_mixed_material_picker.mjs";
-import { mt } from "./minimax_mixed_i18n.mjs?boot=mixed_i18n_en_v2";
-import { renderMixedNativeModeCard } from "./minimax_mixed_native_inputs.mjs?boot=mixed_native_v6";
+import { mt } from "./minimax_mixed_i18n.mjs?boot=mixed_i18n_en_v4";
+import { renderMixedNativeModeCard } from "./minimax_mixed_native_inputs.mjs?boot=mixed_native_v10";
 
 const STYLE_ID = "mmx-bb-mixed-mode-integrated-styles";
 const CHUNK_BYTES = 8 * 1024 * 1024;
@@ -885,6 +885,15 @@ export function mountMixedUI({ host, editor, initialState, onChange }) {
             },
             tr: mt,
             frameRate: state.frameRate || 24,
+            defaultSeed: editor.getDefaultSeed?.() ?? 0,
+            seedControl: (index) => editor.makeSeedControl?.(index, {
+                tr: mt,
+                keys: { label: "mixed.seed", button: "mixed.changeSeed", title: "mixed.seedTitle" },
+                onSet: (seed) => mutate(() => {
+                    const target = state.segments[index];
+                    if (target) target.seed = seed;
+                }),
+            }),
         });
 
         const errors = validateMixedReferences(state.segments, state.frameRate || 24).filter((error) => String(error.consumerId) === String(seg.id));
@@ -917,6 +926,7 @@ export function mountMixedUI({ host, editor, initialState, onChange }) {
         // Counts include dynamic values, so refresh them after the generic string pass.
         const identityTitle = root.querySelector('.mmx-mixed-media-head b[data-mmx-i18n="mixed.identity"]');
         if (identityTitle) identityTitle.textContent = `${mt("mixed.identity")} (${identityTotal(selectedSegment())}/9)`;
+        editor._refreshSeedControls?.();
     }
 
     refreshStrings(root);
@@ -930,6 +940,22 @@ export function mountMixedUI({ host, editor, initialState, onChange }) {
         get selectedIndex() { return selectedIndex; },
         get selectedSegment() { return selectedSegment(); },
         commitExternalMutation() { notify(); },
+        // The Editor owns the storyline seeds; route its writes through mutate so the
+        // controller state and the redraw stay in sync.
+        setSegmentSeed(index, seed) {
+            mutate(() => {
+                const seg = state.segments[index];
+                if (seg) seg.seed = seed;
+            });
+        },
+        setSegmentSeeds(seeds) {
+            mutate(() => {
+                for (let i = 0; i < state.segments.length; i++) {
+                    const seg = state.segments[i];
+                    if (seg) seg.seed = seeds[i];
+                }
+            });
+        },
         setState(next) {
             state = normalizeMixedTimeline(next || createDefaultMixedTimeline(editor), { idFactory: uid });
             canonicalRunSelection(state);

@@ -1,4 +1,5 @@
-import { mixedSegmentVisibleFrameCount } from "./minimax_mixed_state.mjs?boot=mixed_native_v6";
+import { mixedSegmentVisibleFrameCount } from "./minimax_mixed_state.mjs?boot=mixed_native_v8";
+import { buildSeedControl } from "./minimax_gen_timeline.js";
 
 // Mixed segment input renderer using the Director's existing visual language.
 // Deliberately uses the same bd-batch-*, bd-fl2v-* and bd-r2v-* classes as
@@ -130,13 +131,27 @@ function appendDuration(head, seg, mutate, tr) {
     head.appendChild(meta);
 }
 
-function appendCardHead(card, seg, segmentIndex, mutate, tr) {
+function appendSeed(head, seg, mutate, tr, ctx = {}) {
+    // The Editor owns the storyline seeds; when it is present the control is registered
+    // there so "Change seeds" refreshes every visible card.
+    const control = ctx.seedControl?.(ctx.segmentIndex) ?? buildSeedControl({
+        tr,
+        keys: { label: "mixed.seed", button: "mixed.changeSeed", title: "mixed.seedTitle" },
+        value: seg.seed ?? ctx.defaultSeed ?? 0,
+        onSet: (seed) => mutate(() => { seg.seed = seed; }),
+    });
+    head.appendChild(control.el);
+}
+
+function appendCardHead(card, seg, segmentIndex, mutate, tr, ctx = {}) {
     const head = document.createElement("div");
     head.className = "bd-batch-head";
     const title = document.createElement("b");
     title.textContent = tr("mixed.segment", { n: segmentIndex + 1 });
     head.appendChild(title);
     appendDuration(head, seg, mutate, tr);
+    // Source Video segments are not generated, so they have no seed.
+    if (seg.mode !== "source_video") appendSeed(head, seg, mutate, tr, ctx);
     card.appendChild(head);
 }
 
@@ -303,7 +318,7 @@ function renderT2v(container, ctx) {
     const { seg, segmentIndex, mutate, onPromptInput, tr } = ctx;
     const card = document.createElement("div");
     card.className = "bd-batch-card bd-batch-plain mmx-mixed-native-card";
-    appendCardHead(card, seg, segmentIndex, mutate, tr);
+    appendCardHead(card, seg, segmentIndex, mutate, tr, ctx);
     appendPrompt(card, seg, onPromptInput, tr);
     container.appendChild(card);
 }
@@ -313,7 +328,7 @@ function renderI2v(container, ctx) {
     const inputs = ensureInputs(seg);
     const card = document.createElement("div");
     card.className = "bd-batch-card bd-batch-source mmx-mixed-native-card";
-    appendCardHead(card, seg, segmentIndex, mutate, tr);
+    appendCardHead(card, seg, segmentIndex, mutate, tr, ctx);
 
     const media = document.createElement("div");
     media.className = "bd-batch-media";
@@ -446,6 +461,7 @@ function renderFl2v(container, ctx) {
     duration.value = String(seg.duration ?? 5);
     duration.onchange = () => mutate(() => { seg.duration = Math.max(0.1, Number(duration.value) || 5); });
     head.append(durLabel, duration);
+    appendSeed(head, seg, mutate, tr, ctx);
     detail.appendChild(head);
 
     const slots = document.createElement("div");
@@ -799,7 +815,7 @@ function renderR2vLike(container, ctx, { sourceVideo = false } = {}) {
     const { seg, segmentIndex, mutate, onPromptInput, tr } = ctx;
     const card = document.createElement("div");
     card.className = "bd-batch-card bd-batch-r2v mmx-mixed-native-card";
-    appendCardHead(card, seg, segmentIndex, mutate, tr);
+    appendCardHead(card, seg, segmentIndex, mutate, tr, ctx);
     const localTitle = document.createElement("div");
     localTitle.className = "bd-r2v-local-title";
     localTitle.textContent = sourceVideo ? tr("mixed.sourceVideo") : tr("mixed.identity");
@@ -833,11 +849,13 @@ export function renderMixedNativeModeCard({
     onPromptInput,
     tr,
     frameRate = 24,
+    defaultSeed = 0,
+    seedControl = null,
 }) {
     if (!container || !seg) return;
     ensureNativeStyles();
     ensureInputs(seg);
-    const ctx = { seg, segmentIndex, segments, mutate, upload, probeVideo, viewUrl, status, onPromptInput, tr, frameRate };
+    const ctx = { seg, segmentIndex, segments, mutate, upload, probeVideo, viewUrl, status, onPromptInput, tr, frameRate, defaultSeed, seedControl };
     if (seg.mode === "t2v") renderT2v(container, ctx);
     else if (seg.mode === "i2v") renderI2v(container, ctx);
     else if (seg.mode === "fl2v") renderFl2v(container, ctx);

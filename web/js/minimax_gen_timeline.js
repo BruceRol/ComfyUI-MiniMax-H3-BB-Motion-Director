@@ -7,7 +7,7 @@
 
 /** Shared helpers for MiniMax H3 Motion Director generation tasks. */
 
-import { t } from "./minimax_i18n.js?boot=i18n_en_v2";
+import { t } from "./minimax_i18n.js?boot=i18n_en_v5";
 
 /** MiniMax H3 canvas snap (official nodes use 32). */
 export const MINIMAX_CANVAS_MULTIPLE = 32;
@@ -31,6 +31,73 @@ export const CUSTOM_ASPECT_RATIO = "Custom";
 export const DEFAULT_MEGAPIXELS = 0.4;
 export const MIN_MEGAPIXELS = 0.1;
 export const MAX_MEGAPIXELS = 16;
+
+/**
+ * Storyline seeds. The Editor owns them: one fixed value per segment. There is no base
+ * seed in the storyline; the Editor default seed is used for new segments and for a
+ * segment that has no explicit seed yet.
+ * Random values stay below 2^53 so the storyline JSON round-trips exactly through Number.
+ */
+export const SEED_MAX = Number.MAX_SAFE_INTEGER;
+
+export function normalizeSeedValue(value) {
+    if (value == null) return null;
+    const seed = Number(value);
+    if (!Number.isFinite(seed) || seed < 0) return null;
+    return Math.min(Math.floor(seed), SEED_MAX);
+}
+
+export function randomSeedValue() {
+    return Math.floor(Math.random() * 2 ** 48);
+}
+
+/**
+ * Seed control shared by every editing mode (batch card head, fl2v shot row,
+ * Mixed card head, segment panel head): label + number input + "Change seed".
+ * `value` is the effective seed of the segment (its own seed, or the Editor default).
+ * `onSet(seed)` commits the value through the Editor, which owns the storyline seeds.
+ */
+export function buildSeedControl({ tr = t, keys = {}, value, onSet }) {
+    const wrap = document.createElement("span");
+    wrap.className = "bd-seed-field";
+    wrap.title = tr(keys.title || "panel.seedTooltip");
+    let current = value ?? 0;
+
+    const label = document.createElement("span");
+    label.textContent = tr(keys.label || "panel.segmentSeed");
+
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.max = String(SEED_MAX);
+    input.step = "1";
+    input.value = String(current);
+    input.onchange = () => {
+        const seed = normalizeSeedValue(input.value);
+        if (seed == null) {
+            input.value = String(current);
+            return;
+        }
+        onSet?.(seed);
+    };
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "bd-btn";
+    button.textContent = tr(keys.button || "toolbar.changeSeed");
+    button.title = tr("tooltip.changeSeed");
+    button.onclick = (event) => {
+        event.stopPropagation();
+        onSet?.(randomSeedValue());
+    };
+
+    wrap.append(label, input, button);
+    return {
+        el: wrap,
+        input,
+        setValue: (next) => { current = next ?? 0; input.value = String(current); },
+    };
+}
 
 /** Clamp a finished megapixel value into the allowed range. */
 export function clampMegapixels(value, fallback = DEFAULT_MEGAPIXELS) {
@@ -367,5 +434,7 @@ export function newBatchSegment(overrides = {}) {
         length: fc,
         frameCount: fc,
         ...(isVideo ? { durationSec } : {}),
+        // Storyline seed (null = the Editor default seed).
+        seed: normalizeSeedValue(overrides.seed),
     };
 }

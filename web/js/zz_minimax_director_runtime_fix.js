@@ -9,7 +9,7 @@ import {
     localizedWidgetLabel,
     samplingHeaderText,
     sectionTitle,
-} from "./minimax_director_sections_core.mjs?boot=director_sections_v4";
+} from "./minimax_director_sections_core.mjs?boot=director_sections_v5";
 import {
     generatedAudioContinuationShouldBeInteractive,
     restoreContinuityWidgetRenderer,
@@ -21,7 +21,6 @@ import {
 const DIRECTOR_CLASS = "BB_MiniMaxH3MotionDirector";
 
 const LABEL_SOURCE_BY_WIDGET = Object.freeze({
-    seed: "seed",
     motion_context_enabled: "motion_context_enabled",
     context_length: "context_length",
     source_overlap_frames: "source_overlap_frames",
@@ -142,16 +141,6 @@ function syncLocalizedLabels(node) {
         changed = setWidgetLabel(
             widgetByName(node, widgetName),
             localizedWidgetLabel(sourceName),
-        ) || changed;
-    }
-
-    const seed = widgetByName(node, "seed");
-    for (const linked of seed?.linkedWidgets || []) {
-        const raw = String(linked?.name || linked?.label || "").toLowerCase();
-        if (!/control[_\s]?after[_\s]?generate/.test(raw)) continue;
-        changed = setWidgetLabel(
-            linked,
-            localizedWidgetLabel("control_after_generate"),
         ) || changed;
     }
 

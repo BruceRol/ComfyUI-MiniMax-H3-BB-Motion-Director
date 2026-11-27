@@ -131,21 +131,39 @@ CONTINUITY_SPIKE_SCAN = 5
 CONTINUITY_HOLD_POP_ON_TAIL = False
 
 
-def resolve_continuity_settings(timeline: dict, *, segment_count: int) -> tuple[bool, int]:
-    """Read segment continuity flags from timeline JSON (output only; default off)."""
+def resolve_continuity_settings(
+    timeline: dict,
+    *,
+    segment_count: int,
+    enabled_override: bool | None = None,
+    overlap_override: int | None = None,
+) -> tuple[bool, int]:
+    """Read segment continuity flags from timeline JSON (output only; default off).
+
+    The Renderer widgets are authoritative when provided; the JSON is only the legacy
+    fallback for workflows that still carry the old output block.
+    """
     if segment_count < 2:
         return False, 0
     output = timeline.get("output") or {}
-    enabled = bool(
-        output.get("continuityEnabled") is True
-        or output.get("continuity_enabled") is True
+    enabled = (
+        bool(enabled_override)
+        if enabled_override is not None
+        else (
+            output.get("continuityEnabled") is True
+            or output.get("continuity_enabled") is True
+        )
     )
     if not enabled:
         return False, 0
     raw = (
-        output.get("continuityOverlapFrames")
-        or output.get("continuity_overlap_frames")
-        or DEFAULT_CONTINUITY_OVERLAP
+        overlap_override
+        if overlap_override is not None
+        else (
+            output.get("continuityOverlapFrames")
+            or output.get("continuity_overlap_frames")
+            or DEFAULT_CONTINUITY_OVERLAP
+        )
     )
     overlap = max(MIN_CONTINUITY_OVERLAP, min(MAX_CONTINUITY_OVERLAP, int(raw)))
     return True, overlap

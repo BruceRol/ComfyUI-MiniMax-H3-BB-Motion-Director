@@ -56,7 +56,7 @@ import {
     createR2vCommonPopover,
     renderR2vCommonSections,
 } from "./minimax_r2v_common_popover.mjs";
-import { t } from "./minimax_i18n.js?boot=i18n_en_v2";
+import { t } from "./minimax_i18n.js?boot=i18n_en_v5";
 
 const _players = new WeakMap();
 /** r2v picture grid: 9 slots in 3×3; reveal 3 → 6 → 9. */
@@ -1841,6 +1841,8 @@ export function renderImageBatchGroups(editor) {
             };
             meta.appendChild(secRow);
         }
+        // Seed next to the duration field, in the card head (t2v/i2v/r2v and image groups).
+        meta.appendChild(editor.makeSeedControl(index).el);
         const del = document.createElement("button");
         del.type = "button";
         del.className = "bd-batch-del";

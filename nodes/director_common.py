@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 
 from ..director.execution_report import append_report_section_lines
 from ..director.plan import build_director_plan, count_all_timeline_segments, count_timeline_segments, plan_summary
@@ -18,6 +19,15 @@ from ..director.progress import report_director_planning
 from ..lib.task_prompts import resolve_task_key, task_type_combo_options
 
 log = logging.getLogger("ComfyUI-MiniMax-H3-Motion-Director")
+
+# Storyline seeds are storyline content owned by the Editor UI: one fixed value per
+# segment, no base seed. Values stay below 2**53 so the JSON round-trips exactly
+# through a JS Number, matching web/js/minimax_gen_timeline.js.
+SEED_MAX = 2**53 - 1
+
+
+def random_seed_value() -> int:
+    return random.SystemRandom().randrange(2**48)
 
 
 def timeline_required_inputs() -> dict:
@@ -37,16 +47,6 @@ def timeline_required_inputs() -> dict:
         "cfg": (
             "FLOAT",
             {"default": 1.0, "min": 0.0, "max": 30.0, "step": 0.01, "tooltip": "CFG for KSampler."},
-        ),
-        "seed": (
-            "INT",
-            {
-                "default": 0,
-                "min": 0,
-                "max": 0xFFFFFFFFFFFFFFFF,
-                "control_after_generate": True,
-                "tooltip": "Random seed for sampling.",
-            },
         ),
         "frame_rate": (
             "FLOAT",
@@ -134,27 +134,34 @@ def default_timeline_json(
     global_prompt: str,
     total_frames: int,
     frame_rate: float,
-    width: int,
-    height: int,
-    ref_max_size: int,
+    default_seed: int | None = None,
 ) -> str:
+    """Storyline v5.
+
+    Storyline content only: timeline, segments, media references (filename), run
+    selection and the per-segment fixed seeds. There is no base seed: every segment
+    carries its own seed, written by the Editor. Resolution, export mode, performance,
+    preview and post-processing settings are node inputs on the Renderer, never JSON.
+    """
+    seed_value = random_seed_value() if default_seed is None else int(default_seed)
     return json.dumps(
         {
-            "version": 4,
+            "version": 5,
+            "timelineMode": "video",
             "editMode": "global",
-            "totalFrames": total_frames,
             "frameRate": frame_rate,
-            "width": width,
-            "height": height,
-            "refMaxSize": ref_max_size,
-            "output": {
-                "mode": "fixed",
-                "longEdge": ref_max_size,
-                "width": width,
-                "height": height,
-                "maxExportFrames": 0,
-                "exportMode": "all",
+            "totalFrames": total_frames,
+            "runSelectEnabled": False,
+            "runSelection": [],
+            "global": {
+                "taskType": task_type,
+                "prompt": global_prompt,
                 "audioMode": "generate",
+                "refs": [],
+                "refAudios": [],
+                "refVideos": [],
+                "referenceVideo": {},
+                "continuousReference": False,
             },
             "videoClips": [],
             "video": {
@@ -165,7 +172,6 @@ def default_timeline_json(
                 "frames": [],
                 "frameMap": [],
             },
-            "global": {"taskType": task_type, "prompt": global_prompt, "refs": [], "referenceVideo": {}, "continuousReference": False},
             "segments": [
                 {
                     "id": "s0",
@@ -173,7 +179,10 @@ def default_timeline_json(
                     "length": total_frames,
                     "prompt": "",
                     "taskType": "",
+                    "seed": seed_value,
                     "refs": [],
+                    "refAudios": [],
+                    "refVideos": [],
                     "referenceVideo": {},
                 }
             ],
@@ -186,36 +195,25 @@ def _default_mixed_timeline_json(
     *,
     global_prompt: str,
     frame_rate: float,
-    width: int,
-    height: int,
-    ref_max_size: int,
+    default_seed: int | None = None,
 ) -> str:
     """Create a valid root Mixed project when the user switches mode before editing cards."""
+    seed_value = random_seed_value() if default_seed is None else int(default_seed)
     return json.dumps(
         {
-            "version": 1,
+            "version": 5,
             "timelineMode": "mixed",
             "frameRate": frame_rate,
-            "width": width,
-            "height": height,
-            "refMaxSize": ref_max_size,
-            "output": {
-                "mode": "fixed",
-                "longEdge": ref_max_size,
-                "width": width,
-                "height": height,
-                "maxExportFrames": 0,
-                "exportMode": "all",
-                "audioMode": "generate",
-            },
             "runSelectEnabled": False,
             "runSelection": [],
+            "global": {"prompt": global_prompt or "", "audioMode": "generate"},
             "segments": [
                 {
                     "id": "seg_1",
                     "mode": "t2v",
                     "prompt": global_prompt or "",
                     "duration": 5.0,
+                    "seed": seed_value,
                     "inputs": {"resultRefs": [], "identityPictures": []},
                     "continuity": {"visual": False, "audio": False},
                 }
@@ -237,6 +235,10 @@ def prepare_director_plan(
     ref_max_size: int,
     unique_id: str | None,
     motion_context_enabled: bool = True,
+    export_mode: str | None = None,
+    resolution_mode: str | None = None,
+    continuity_enabled: bool | None = None,
+    continuity_overlap_frames: int | None = None,
 ):
     from ..director.mixed_plan import build_mixed_director_plan, is_mixed_timeline
 
@@ -246,9 +248,6 @@ def prepare_director_plan(
             timeline_data = _default_mixed_timeline_json(
                 global_prompt=global_prompt,
                 frame_rate=frame_rate,
-                width=width,
-                height=height,
-                ref_max_size=ref_max_size,
             )
         else:
             timeline_data = default_timeline_json(
@@ -256,9 +255,6 @@ def prepare_director_plan(
                 global_prompt=global_prompt,
                 total_frames=total_frames,
                 frame_rate=frame_rate,
-                width=width,
-                height=height,
-                ref_max_size=ref_max_size,
             )
 
     try:
@@ -276,6 +272,10 @@ def prepare_director_plan(
             width=width,
             height=height,
             ref_max_size=ref_max_size,
+            export_mode=export_mode,
+            resolution_mode=resolution_mode,
+            continuity_enabled=continuity_enabled,
+            continuity_overlap_frames=continuity_overlap_frames,
         )
         runnable = len(plan.run_indices) if plan.run_indices is not None else len(plan.segments)
         report_director_planning(
@@ -302,6 +302,10 @@ def prepare_director_plan(
         height=height,
         ref_max_size=ref_max_size,
         motion_context_enabled=motion_context_enabled,
+        export_mode=export_mode,
+        resolution_mode=resolution_mode,
+        continuity_enabled=continuity_enabled,
+        continuity_overlap_frames=continuity_overlap_frames,
     )
     log.info(plan_summary(plan).replace("\n", " | "))
     return plan

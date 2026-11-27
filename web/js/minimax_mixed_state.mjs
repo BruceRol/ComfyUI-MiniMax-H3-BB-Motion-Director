@@ -91,13 +91,26 @@ function identityCount(inputs = {}) {
     return staticCount + dynamicCount;
 }
 
-export function newMixedSegment({ idFactory = () => `seg_${crypto.randomUUID()}`, mode = "t2v", duration = 5 } = {}) {
+export const SEED_MAX = Number.MAX_SAFE_INTEGER;
+
+// Storyline seeds: a segment without an explicit seed inherits the Editor default.
+// Kept local so this module stays dependency-free; the same contract lives in
+// minimax_gen_timeline.js for the other timeline modes.
+function normalizeSeedValue(value) {
+    if (value == null) return null;
+    const seed = Number(value);
+    if (!Number.isFinite(seed) || seed < 0) return null;
+    return Math.min(Math.floor(seed), SEED_MAX);
+}
+
+export function newMixedSegment({ idFactory = () => `seg_${crypto.randomUUID()}`, mode = "t2v", duration = 5, seed = null } = {}) {
     const normalized = normalizeMode(mode);
     return {
         id: String(idFactory()),
         mode: normalized,
         prompt: "",
         duration: Number(duration) || 5,
+        seed: normalizeSeedValue(seed),
         inputs: { resultRefs: [], identityPictures: [] },
         continuity: { visual: false, audio: false },
         backendTask: backendTaskPreview(normalized, 0),
@@ -110,6 +123,7 @@ function prepareSegment(raw, { idFactory }) {
     seg.mode = normalizeMode(seg.mode);
     seg.prompt = String(seg.prompt || "");
     seg.duration = Number(seg.duration ?? 5) || 5;
+    seg.seed = normalizeSeedValue(seg.seed);
     seg.inputs = clone(seg.inputs || {});
     return seg;
 }
@@ -143,10 +157,14 @@ export function normalizeMixedTimeline(raw = {}, { idFactory = () => `seg_${cryp
         seen.add(seg.id);
     }
     const segments = prepared.map((seg, index) => finalizeSegment(seg, index, prepared));
+    const globalBlock = { ...(source.global || {}) };
+    // No base seed in the storyline: every segment carries its own seed.
+    delete globalBlock.seed;
     return {
         ...source,
         version: 1,
         timelineMode: "mixed",
+        global: globalBlock,
         segments,
     };
 }

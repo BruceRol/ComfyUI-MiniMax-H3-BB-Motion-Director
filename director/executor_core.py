@@ -118,7 +118,6 @@ def execute_director_plan_core(
     audio_vae,
     clip,
     cfg: float = 1.0,
-    seed: int = 0,
     # steps / sampler / scheduler / shifts are accepted for the frozen legacy
     # contract but no longer select anything: internal sampling is gone, so the
     # executed schedule is always the connected SIGMAS and the executed step
@@ -167,7 +166,6 @@ def execute_director_plan_core(
         "audio_vae": audio_vae,
         "clip": clip,
         "cfg": cfg,
-        "seed": seed,
         # Frozen legacy contract: the executed count is the connected SIGMAS
         # schedule length, not a widget value.
         "steps": executed_steps,

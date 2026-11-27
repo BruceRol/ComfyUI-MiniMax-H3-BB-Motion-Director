@@ -46,7 +46,6 @@ def _mixed_root(timeline: Mapping[str, Any]) -> dict[str, Any]:
             "refMaxSize",
             "runSelectEnabled",
             "runSelection",
-            "nodeId",
         ):
             if key not in mixed and key in merged:
                 mixed[key] = copy.deepcopy(merged[key])
@@ -110,7 +109,11 @@ def build_mixed_director_plan(
     width: int,
     height: int,
     ref_max_size: int,
-    node_id: str | None = None,
+    # Renderer-owned settings: authoritative over the legacy JSON output block.
+    export_mode: str | None = None,
+    resolution_mode: str | None = None,
+    continuity_enabled: bool | None = None,
+    continuity_overlap_frames: int | None = None,
 ):
     """Validate Mixed state and compile it to the existing DirectorPlan model."""
     from ..lib.image_prep import resolve_output_dimensions
@@ -123,20 +126,17 @@ def build_mixed_director_plan(
         _load_refs,
         _parse_run_selection,
         _resolve_export_mode,
+        _resolve_seed,
         _run_selection_enabled,
     )
+    from .segment_continuity import resolve_continuity_settings
 
     mixed = _mixed_root(timeline)
-    effective_node_id = (
-        str(node_id).strip()
-        if node_id not in (None, "")
-        else str(mixed.get("nodeId") or mixed.get("node_id") or "").strip()
-    ) or None
     fps = float(mixed.get("frameRate") or frame_rate or 24.0)
     normalized = normalize_mixed_segments(mixed.get("segments") or [], fps=fps)
 
     output = mixed.get("output") or {}
-    output_mode = str(output.get("mode") or "fixed").strip().lower()
+    output_mode = str(resolution_mode or output.get("mode") or "fixed").strip().lower()
     if output_mode not in {"fixed", "long_edge"}:
         output_mode = "fixed"
     requested_w = int(output.get("width") or mixed.get("width") or width or 864)
@@ -247,6 +247,7 @@ def build_mixed_director_plan(
             ref_videos=ref_videos,
             source_clip=source_clip,
             context_link=context_link,
+            seed=_resolve_seed(spec.get("seed")),
         )
         seg.stable_id = str(spec["id"])
         seg.mixed_mode = mode
@@ -260,10 +261,14 @@ def build_mixed_director_plan(
     raw["totalFrames"] = cursor
     raw["frameRate"] = fps
     raw["output"] = copy.deepcopy(output)
-    if effective_node_id:
-        raw["nodeId"] = effective_node_id
 
     parsed_run_indices = _parse_run_selection(raw, len(segments))
+    continuity_enabled_resolved, continuity_overlap = resolve_continuity_settings(
+        raw,
+        segment_count=len(normalized),
+        enabled_override=continuity_enabled,
+        overlap_override=continuity_overlap_frames,
+    )
     selected = (
         set(parsed_run_indices)
         if parsed_run_indices is not None
@@ -288,9 +293,11 @@ def build_mixed_director_plan(
         segments=segments,
         edit_mode="segment",
         raw=raw,
-        export_mode=_resolve_export_mode(output),
+        export_mode=export_mode or _resolve_export_mode(output),
         run_indices=parsed_run_indices,
         run_select_enabled=_run_selection_enabled(raw),
+        continuity_enabled=continuity_enabled_resolved,
+        continuity_overlap_frames=continuity_overlap,
     )
     plan.mixed_mode = True
     plan.mixed_schema_version = 1

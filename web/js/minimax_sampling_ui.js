@@ -1,17 +1,5 @@
-const SEED_CONTROL_MODES = new Set(["fixed", "increment", "decrement", "randomize"]);
-
-export function normalizeSeedControlMode(value) {
-    const mode = String(value || "").trim().toLowerCase();
-    return SEED_CONTROL_MODES.has(mode) ? mode : "unknown";
-}
-
-export function seedControlModeFromWidgets(widgets = []) {
-    const seed = widgets.find((widget) => widget?.name === "seed");
-    const control = seed?.linkedWidgets?.find((widget) => (
-        /control[_\s]?after[_\s]?generate/i.test(String(widget?.name || widget?.label || ""))
-    ));
-    return normalizeSeedControlMode(control?.value);
-}
+// Seeds are storyline content: the Editor writes them into the JSON, so there is no
+// per-run seed-control widget (control_after_generate) on the node.
 
 function hasLink(input) {
     return input?.link !== null && input?.link !== undefined;
@@ -41,14 +29,14 @@ const DIRECTOR_GROUP_INPUT_NAMES = new Set([
 // widget value by one slot. Repair that graph shape before node construction.
 // Only groups followed by a numeric/boolean widget can be repaired, so the Output
 // group (followed by the string dirname_prefix) is intentionally not listed.
-// Indices include the seed control slot created by control_after_generate, which is
-// a real widget value between seed and frame_rate.
+// There is no seed widget at all: seeds are storyline content owned by the Editor,
+// one fixed value per segment, so nothing here can shift a seed slot.
 const DIRECTOR_GROUP_WIDGET_LAYOUT = Object.freeze([
-    [2, "Sampling settings"],
-    [12, "Motion Context"],
-    [18, "Advanced sampling"],
-    [19, "Performance"],
-    [22, "Experimental"],
+    [1, "Sampling settings"],
+    [10, "Motion Context"],
+    [16, "Advanced sampling"],
+    [17, "Performance"],
+    [20, "Experimental"],
 ]);
 
 function isDirectorWorkflowNode(node) {

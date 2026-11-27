@@ -89,6 +89,7 @@ def report_director_progress(
     task_key: str = "",
     timeline_segment_index: int | None = None,
     timeline_segment_total: int | None = None,
+    seed: int | None = None,
 ) -> None:
     if not node_id:
         return
@@ -139,6 +140,7 @@ def report_director_progress(
         "remaining_segments": remaining_segments,
         "frames_label": frames_label,
         "task_key": task_key,
+        "seed": int(seed) if seed is not None else None,
         "elapsed_seconds": max(0.0, now - _RUN_STARTED.get(key, now)),
         "phase_elapsed_seconds": max(0.0, now - phase_started),
     }

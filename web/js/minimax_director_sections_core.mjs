@@ -17,9 +17,6 @@ const COPY = Object.freeze({
         incomplete: "Incomplete",
     },
     widgets: {
-        seed: "Seed",
-        control_after_generate: "Control After Generate",
-        "control after generate": "Control After Generate",
         motion_context_enabled: "Motion Context",
         context_length: "Context Frames",
         pin_renorm_enabled: "Latent Scale Lock",

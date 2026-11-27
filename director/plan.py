@@ -95,6 +95,10 @@ class SegmentPlan:
     reference_video_start_frame: int = 0
     negative_prompt: str = ""
     source_clip: torch.Tensor | None = None
+    # Per-segment fixed seed from the storyline JSON (segments[].seed). None means the
+    # segment falls back to the Editor default seed, so the UI owns seeds and ComfyUI's
+    # control_after_generate is not involved.
+    seed: int | None = None
     # When external groups filter by "Select to run", plan.index is the compact run
     # order (0..N-1) while ui_index keeps the Director timeline card index.
     ui_index: int | None = None
@@ -135,6 +139,7 @@ class DirectorPlan:
     source_total_frames: int = 0
     export_max_frames: int = 0
     export_mode: str = "all"  # "all" | "segments"
+    # No base seed: every segment carries its own seed, written by the Editor.
     run_indices: frozenset[int] | None = None  # None = run all segments
     # Kept because the timeline UI round-trips this flag; run_indices collapses to
     # None when every segment is selected, so the two cannot be merged.
@@ -434,6 +439,15 @@ def _resolve_export_mode(output_block: dict) -> str:
     return "all"
 
 
+def _resolve_seed(value, fallback: int = 0) -> int:
+    """Per-segment fixed seed written by the Editor; invalid values fall back."""
+    try:
+        seed = int(value)
+    except (TypeError, ValueError):
+        return int(fallback)
+    return seed if seed >= 0 else int(fallback)
+
+
 def _clip_segment_ranges(
     ranges: list[tuple[int, int, dict]], export_total: int
 ) -> list[tuple[int, int, dict]]:
@@ -549,6 +563,12 @@ def build_director_plan(
     height: int,
     ref_max_size: int,
     motion_context_enabled: bool = True,
+    # Resolution and export mode are Renderer settings, not storyline content: when the
+    # caller provides them they are authoritative over the legacy JSON "output" block.
+    export_mode: str | None = None,
+    resolution_mode: str | None = None,
+    continuity_enabled: bool | None = None,
+    continuity_overlap_frames: int | None = None,
 ) -> DirectorPlan:
     timeline: dict = {}
     if timeline_data and timeline_data.strip():
@@ -629,12 +649,15 @@ def build_director_plan(
     meta_w = int(video_meta.get("width") or 0)
     meta_h = int(video_meta.get("height") or 0)
 
+    # Storyline v5 no longer carries Resolution or export mode: they are Renderer
+    # settings. The output block is read only as a legacy-workflow fallback.
     output_block = timeline.get("output") or {}
-    export_mode = _resolve_export_mode(output_block)
+    export_mode = export_mode or _resolve_export_mode(output_block)
+    resolution_mode = str(resolution_mode or output_block.get("mode") or "long_edge")
     out_w, out_h, ref_max, output_mode = resolve_output_dimensions(
         loaded_w or meta_w or int(width),
         loaded_h or meta_h or int(height),
-        mode=str(output_block.get("mode") or "long_edge"),
+        mode=resolution_mode,
         long_edge=int(output_block.get("longEdge") or output_block.get("long_edge") or ref_max_size or 848),
         fixed_width=int(output_block.get("width") or timeline.get("width") or width),
         fixed_height=int(output_block.get("height") or timeline.get("height") or height),
@@ -687,6 +710,7 @@ def build_director_plan(
                 reference_video_meta=seg_ref_video,
                 reference_video_start_frame=ref_start,
                 context_link=parse_context_link(seg_data, idx),
+                seed=_resolve_seed(seg_data.get("seed")),
             )
         )
 
@@ -702,8 +726,11 @@ def build_director_plan(
 
     from .segment_continuity import resolve_continuity_settings
 
-    continuity_enabled, continuity_overlap = resolve_continuity_settings(
-        timeline, segment_count=len(segments)
+    continuity_enabled_resolved, continuity_overlap = resolve_continuity_settings(
+        timeline,
+        segment_count=len(segments),
+        enabled_override=continuity_enabled,
+        overlap_override=continuity_overlap_frames,
     )
 
     return DirectorPlan(
@@ -728,7 +755,7 @@ def build_director_plan(
         export_mode=export_mode,
         run_indices=_parse_run_selection(timeline, len(segments)),
         run_select_enabled=_run_selection_enabled(timeline),
-        continuity_enabled=continuity_enabled,
+        continuity_enabled=continuity_enabled_resolved,
         continuity_overlap_frames=continuity_overlap,
         global_ref_audios=global_ref_audios,
     )
@@ -818,6 +845,13 @@ def refs_to_kwargs_for_context(task_key: str, refs: list[SegmentRef]) -> dict[st
     return refs_to_kwargs(segment_refs_for_context(task_key, refs))
 
 
+def plan_seed_line(plan: DirectorPlan) -> str:
+    """Per-segment fixed seeds, as the Editor wrote them into the storyline."""
+    if not plan.segments:
+        return "Seeds: none"
+    return "Seeds: " + ", ".join(f"S{seg.index + 1}={int(seg.seed)}" for seg in plan.segments)
+
+
 def plan_summary(plan: DirectorPlan) -> str:
     mode = str(plan.raw.get("timelineMode") or "")
     if mode in ("gen_blank", "gen_image", "prompt_batch", "image_batch", "fl2v"):
@@ -832,6 +866,7 @@ def plan_summary(plan: DirectorPlan) -> str:
             f"{plan.segment_count} segment(s), {plan.total_frames} frames @ {plan.frame_rate:.2f} fps",
             f"Output: {plan.width}×{plan.height} ({plan.output_mode})",
             f"Global task: {get_task_prompt_spec(plan.global_task_type).label}",
+            plan_seed_line(plan),
         ]
         for seg in plan.segments:
             lines.append(
@@ -874,6 +909,7 @@ def plan_summary(plan: DirectorPlan) -> str:
             f"(#{', #'.join(str(i + 1) for i in selected)}; skipped #{', #'.join(map(str, skipped)) or 'none'})"
         )
     lines.append(f"Global task: {get_task_prompt_spec(plan.global_task_type).label}")
+    lines.append(plan_seed_line(plan))
     for seg in plan.segments:
         lines.append(
             f"  #{seg.index + 1} [{seg.start_frame}:{seg.end_frame}] "

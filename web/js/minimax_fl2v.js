@@ -20,11 +20,12 @@ import {
     maxDurationSec,
     minDurationSec,
     minFrameCount,
+    normalizeSeedValue,
     preferredDurationSecFromFrames,
     resolveTaskKey,
     roundDurationSec,
 } from "./minimax_gen_timeline.js";
-import { t } from "./minimax_i18n.js?boot=i18n_en_v2";
+import { t } from "./minimax_i18n.js?boot=i18n_en_v5";
 import { resolveFl2vEndpointState } from "./minimax_fl2v_state.mjs";
 
 export const FL2V_STYLES = `
@@ -67,6 +68,7 @@ export const FL2V_STYLES = `
 .bd-fl2v-slot-wrap .x:hover{background:rgba(160,30,30,.95);color:#fff}
 .bd-fl2v-shot-row{display:flex;align-items:center;gap:6px;color:#ddd;font-size:11px}
 .bd-fl2v-shot-row input{width:56px}
+.bd-fl2v-shot-row .bd-seed-field input{width:112px}
 .bd-fl2v-detail{width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;background:#1a1a1a;border:1px solid #333;border-radius:6px;padding:10px}
 .bd-fl2v-detail.hidden{display:none!important}
 .bd-fl2v-detail .bd-label{color:#888;font-size:10px;margin-top:2px}
@@ -158,6 +160,7 @@ export function newFl2vShot(overrides = {}) {
         startImage: normalizeImageRef(overrides.startImage || overrides.start_image) || null,
         endImage: normalizeImageRef(overrides.endImage || overrides.end_image) || null,
         contextLink: overrides.contextLink || overrides.context_link || null,
+        seed: normalizeSeedValue(overrides.seed),
     };
 }
 
@@ -272,6 +275,7 @@ export function flattenFl2vShotsToSegments(editor) {
             isEndFrame: endpoints.hasEnd,
             endOnly: endpoints.endOnly,
             shotIndex: i,
+            seed: shot.seed ?? null,
             genImage: endpoints.hasStart
                 ? {
                     imageFile: startImage.imageFile || "",
@@ -1082,12 +1086,16 @@ function renderFl2vShotCards(editor) {
                     ${endUrl ? `<button type="button" class="x" data-clear="end" title="${t("tooltip.fl2vClear")}" draggable="false">×</button>` : ""}
                 </div>
             </div>
-            <label class="bd-fl2v-shot-row" title="${t("tooltip.fl2vShotDuration")}">
-                ${t("panel.fl2v.duration")}
-                <input type="number" class="bd-num" data-r="shot-sec" min="${minDurationSec()}" max="${maxDurationSec()}" step="0.1" value="${shot.durationSec}">
-                ${t("panel.fl2v.seconds")}
-            </label>
+            <div class="bd-fl2v-shot-row">
+                <label class="bd-fl2v-shot-field" title="${t("tooltip.fl2vShotDuration")}">
+                    ${t("panel.fl2v.duration")}
+                    <input type="number" class="bd-num" data-r="shot-sec" min="${minDurationSec()}" max="${maxDurationSec()}" step="0.1" value="${shot.durationSec}">
+                    ${t("panel.fl2v.seconds")}
+                </label>
+                <span class="bd-seed-field" data-r="shot-seed-field"></span>
+            </div>
         `;
+        card.querySelector("[data-r=\"shot-seed-field\"]")?.appendChild(editor.makeSeedControl(i).el);
         card.addEventListener("click", (e) => {
             if (e.target.closest("[data-slot], [data-clear], input, .bd-fl2v-slot-wrap")) return;
             if (editor._fl2vShotDrag || editor._fl2vSlotDrag) return;
@@ -1404,9 +1412,11 @@ export function buildFl2vPayloadFields(editor) {
     ensureFl2vTimeline(editor);
     syncFl2vFromShots(editor);
     const total = getFl2vSampleFrames(editor);
+    const defaultSeed = editor.getDefaultSeed?.() ?? 0;
     const shots = (editor.timeline.shots || []).map((s) => ({
         id: s.id,
         durationSec: s.durationSec,
+        seed: normalizeSeedValue(s.seed) ?? defaultSeed,
         prompt: s.prompt || "",
         negativePrompt: s.negativePrompt || DEFAULT_FL2V_NEGATIVE,
         startImage: s.startImage

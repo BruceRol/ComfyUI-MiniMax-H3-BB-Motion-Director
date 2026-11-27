@@ -36,9 +36,9 @@ def test_low_ram_is_wired_in_the_frontend_performance_group():
 
 
 def test_experimental_group_widget_index_shifts_with_the_new_perf_widget():
-    # Indices include the control_after_generate slot, so adding low_ram after
-    # clear_vram_between_segments moves the Experimental group header from 21 to 22.
+    # Seeds are storyline content, so there is no seed widget at all: every group
+    # header sits one index earlier than it did while the seed widget existed.
     sampling = Path("web/js/minimax_sampling_ui.js").read_text(encoding="utf-8")
     layout = sampling.split("DIRECTOR_GROUP_WIDGET_LAYOUT", 1)[1].split("]);", 1)[0]
-    for expected in ('[2, "Sampling settings"]', '[12, "Motion Context"]', '[18, "Advanced sampling"]', '[19, "Performance"]', '[22, "Experimental"]'):
+    for expected in ('[1, "Sampling settings"]', '[10, "Motion Context"]', '[16, "Advanced sampling"]', '[17, "Performance"]', '[20, "Experimental"]'):
         assert expected in layout

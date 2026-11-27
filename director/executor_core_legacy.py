@@ -63,7 +63,6 @@ from .execution_report import (
     format_effective_references,
     format_pin_handoff,
     format_previous_context,
-    normalize_seed_mode,
     segment_list,
     short_fingerprint,
 )
@@ -287,7 +286,6 @@ def execute_director_plan_core(
     audio_vae,
     clip,
     cfg: float = 1.0,
-    seed: int = 0,
     steps: int = 25,
     sampler: str = "res_multistep",
     scheduler: str = "simple",
@@ -496,6 +494,13 @@ def execute_director_plan_core(
     global_refine_outcomes: dict[int, Any] = {}
     segment_stage_timings: dict[int, dict[str, float]] = {}
 
+    def _seg_seed(seg) -> int:
+        """Per-segment fixed seed written by the Editor (storyline content).
+
+        ComfyUI's control_after_generate is not involved, and there is no base seed.
+        """
+        return int(seg.seed if seg.seed is not None else 0)
+
     def _run_one_segment(seg, *, progress_index: int) -> ClipWindow:
         if seg.task_key not in SUPPORTED_TASK_KEYS:
             raise ValueError(
@@ -504,9 +509,11 @@ def execute_director_plan_core(
             )
 
         ui_idx = seg.timeline_index
+        seg_seed = _seg_seed(seg)
         meta = {
             "frames_label": frames_label(seg), "task_key": seg.task_key,
             "timeline_segment_index": ui_idx, "timeline_segment_total": timeline_seg_total,
+            "seed": seg_seed,
         }
         report_director_progress(
             node_id, segment_index=progress_index, segment_total=seg_total,
@@ -787,7 +794,7 @@ def execute_director_plan_core(
         _h3_sample_started = time.perf_counter()
         try:
             samples = sample_single_stage(
-                model=model, positive=positive, negative=negative, latent=latent, seed=seed,
+                model=model, positive=positive, negative=negative, latent=latent, seed=seg_seed,
                 cfg=cfg, steps=steps, sampler_name=sampler, scheduler=scheduler,
                 shift_video=shift_video, shift_audio=shift_audio,
                 external_sampler=external_sampler, external_sigmas=external_sigmas,
@@ -852,7 +859,7 @@ def execute_director_plan_core(
             vae=vae,
             positive=positive,
             negative=negative,
-            seed=seed,
+            seed=seg_seed,
             cfg=cfg,
             first_steps=int(external_steps or steps),
             sampler_name=sampler,
@@ -995,7 +1002,7 @@ def execute_director_plan_core(
         if clear_vram_between_segments:
             cleanup_segment_vram(enabled=True)
         reports.append(
-            f"Segment {ui_idx + 1}/{timeline_seg_total}: {task_hint} ({target_len} frames, seed={seed})"
+            f"Segment {ui_idx + 1}/{timeline_seg_total}: {task_hint} ({target_len} frames, seed={seg_seed})"
         )
         generated_indices.add(int(seg.index))
         diag = boundary_diagnostics[timeline_slot]
@@ -1197,7 +1204,7 @@ def execute_director_plan_core(
             cleanup_segment_vram(enabled=True, unload_models=True)
         try:
             bridge_samples = sample_single_stage(
-                model=model, positive=positive, negative=negative, latent=latent, seed=seed,
+                model=model, positive=positive, negative=negative, latent=latent, seed=_seg_seed(right),
                 cfg=cfg, steps=steps, sampler_name=sampler, scheduler=scheduler,
                 shift_video=shift_video, shift_audio=shift_audio,
                 external_sampler=external_sampler, external_sigmas=external_sigmas,
@@ -1215,7 +1222,7 @@ def execute_director_plan_core(
             vae=vae,
             positive=positive,
             negative=negative,
-            seed=seed,
+            seed=_seg_seed(right),
             cfg=cfg,
             first_steps=int(external_steps or steps),
             sampler_name=sampler,
@@ -1271,7 +1278,7 @@ def execute_director_plan_core(
             f"Boundary Segment {int(left.timeline_index) + 1} → {int(right.timeline_index) + 1}:\n"
             f"source frames = {window.source_start}..{window.source_end - 1}\n"
             "length = 5\n"
-            f"seed = {seed}\n"
+            f"seed = {_seg_seed(right)}\n"
             f"first anchor = Segment {int(left.timeline_index) + 1} source frame {window.first_anchor_source_time}\n"
             f"last anchor = Segment {int(right.timeline_index) + 1} source frame {window.last_anchor_source_time}\n"
             f"emitted bridge frames = {window.emitted_source_start}..{window.emitted_source_end - 1} (decoded[1:4])\n"
@@ -1340,8 +1347,7 @@ def execute_director_plan_core(
         f"Generated: {segment_list(generated_indices)}",
         f"Skipped by run selection: {segment_list(skipped_indices)}",
         f"Run selection: {len(run_indices)}/{len(all_segments)}",
-        f"Seed mode: {normalize_seed_mode((plan.raw or {}).get('seedMode', (plan.raw or {}).get('seed_mode')))}",
-        "Seeds: " + ", ".join(f"S{index + 1}={int(seed)}" for index in sorted(generated_indices))
+        "Seeds: " + ", ".join(f"S{index + 1}={_seg_seed(all_segments[index])}" for index in sorted(generated_indices))
         if generated_indices else "Seeds: none",
         f"Sampling: {sampling_mode}",
     )

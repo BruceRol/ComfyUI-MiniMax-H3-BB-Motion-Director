@@ -385,6 +385,7 @@ def build_gen_director_plan(
         _load_ref_videos,
         _load_refs,
         _parse_run_selection,
+        _resolve_seed,
         _run_selection_enabled,
         _resolve_export_mode,
         segment_ref_audios_for_context,
@@ -640,6 +641,7 @@ def build_gen_director_plan(
                 ref_video_audios=seg_ref_video_audios,
                 negative_prompt=seg_negative,
                 source_clip=seg_source,
+                seed=_resolve_seed(seg_data.get("seed")),
                 reference_tags=reference_tags,
                 context_link=parse_context_link(seg_data, idx),
             )

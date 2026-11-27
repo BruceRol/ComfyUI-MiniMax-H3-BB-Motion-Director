@@ -4,7 +4,7 @@ import {
     localizedWidgetLabel,
     samplingHeaderText,
     sectionTitle,
-} from "./minimax_director_sections_core.mjs?boot=director_sections_v4";
+} from "./minimax_director_sections_core.mjs?boot=director_sections_v5";
 
 const DIRECTOR_CLASS = "BB_MiniMaxH3MotionDirector";
 const SYNC_MS = 250;
@@ -17,7 +17,6 @@ const GAP_BEFORE = Object.freeze([
 ]);
 
 const FIXED_LABEL_WIDGETS = Object.freeze([
-    "seed",
     "motion_context_enabled",
     "context_length",
     "source_overlap_frames",
@@ -35,12 +34,7 @@ function widgetByName(node, name) {
 }
 
 function allNodeWidgets(node) {
-    const widgets = [...(node?.widgets || [])];
-    const seed = widgetByName(node, "seed");
-    for (const linked of seed?.linkedWidgets || []) {
-        if (linked && !widgets.includes(linked)) widgets.push(linked);
-    }
-    return widgets;
+    return [...(node?.widgets || [])];
 }
 
 function rememberVisibility(widget, key) {
@@ -164,16 +158,6 @@ function syncLocalizedLabels(node, samplingState) {
         ) || changed;
     }
 
-    const seed = widgetByName(node, "seed");
-    for (const linked of seed?.linkedWidgets || []) {
-        const linkedName = String(linked?.name || linked?.label || "").toLowerCase();
-        if (!/control[_\s]?after[_\s]?generate/.test(linkedName)) continue;
-        changed = setWidgetLabel(
-            linked,
-            localizedWidgetLabel("control_after_generate"),
-        ) || changed;
-    }
-
     for (const widget of node?.widgets || []) {
         const candidates = [widget?.label, widget?.value, widget?.name]
             .map((value) => String(value || ""));
@@ -238,12 +222,7 @@ function drawDirectorSectionFrames(node, ctx) {
     if (!ctx || node?.flags?.collapsed) return;
 
     const groups = [
-        [
-            "bd_grp_sample",
-            "seed",
-            "control_after_generate",
-            "control after generate",
-        ],
+        ["bd_grp_sample"],
         [
             "bd_grp_motion",
             "motion_context_enabled",
