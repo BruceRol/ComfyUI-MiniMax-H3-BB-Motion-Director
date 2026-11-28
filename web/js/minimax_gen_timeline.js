@@ -7,7 +7,7 @@
 
 /** Shared helpers for MiniMax H3 Motion Director generation tasks. */
 
-import { t } from "./minimax_i18n.js?boot=i18n_en_v5";
+import { t } from "./minimax_i18n.js?boot=i18n_en_v6";
 
 /** MiniMax H3 canvas snap (official nodes use 32). */
 export const MINIMAX_CANVAS_MULTIPLE = 32;

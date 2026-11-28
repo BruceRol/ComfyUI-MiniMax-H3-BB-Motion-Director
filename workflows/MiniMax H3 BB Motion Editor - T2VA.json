@@ -1,8 +1,8 @@
 {
   "id": "f6f16231-3c49-4ce5-b7e6-e75cc7c185de",
   "revision": 0,
-  "last_node_id": 27,
-  "last_link_id": 67,
+  "last_node_id": 53,
+  "last_link_id": 110,
   "nodes": [
     {
       "id": 1,
@@ -24,7 +24,7 @@
           "name": "VAE",
           "type": "VAE",
           "links": [
-            63
+            106
           ]
         }
       ],
@@ -44,8 +44,8 @@
       "id": 2,
       "type": "VAELoader",
       "pos": [
-        2614.344312945435,
-        -79.20187551379136
+        2610.857617163138,
+        -93.14865864297911
       ],
       "size": [
         270,
@@ -60,7 +60,7 @@
           "name": "VAE",
           "type": "VAE",
           "links": [
-            64
+            107
           ]
         }
       ],
@@ -134,7 +134,7 @@
           "name": "CLIP",
           "type": "CLIP",
           "links": [
-            65
+            108
           ]
         }
       ],
@@ -166,7 +166,7 @@
         82
       ],
       "flags": {},
-      "order": 6,
+      "order": 8,
       "mode": 0,
       "inputs": [
         {
@@ -202,8 +202,8 @@
       "id": 8,
       "type": "KSamplerSelect",
       "pos": [
-        2609.257526006353,
-        213.110127864241
+        2605.770830224056,
+        214.85347575538938
       ],
       "size": [
         270,
@@ -218,7 +218,7 @@
           "name": "SAMPLER",
           "type": "SAMPLER",
           "links": [
-            66
+            109
           ]
         }
       ],
@@ -246,7 +246,7 @@
         58
       ],
       "flags": {},
-      "order": 7,
+      "order": 10,
       "mode": 0,
       "inputs": [
         {
@@ -288,7 +288,7 @@
         82
       ],
       "flags": {},
-      "order": 8,
+      "order": 11,
       "mode": 0,
       "inputs": [
         {
@@ -340,7 +340,7 @@
           "name": "SIGMAS",
           "type": "SIGMAS",
           "links": [
-            67
+            110
           ]
         }
       ],
@@ -370,7 +370,7 @@
         82
       ],
       "flags": {},
-      "order": 9,
+      "order": 12,
       "mode": 0,
       "inputs": [
         {
@@ -414,7 +414,7 @@
         228
       ],
       "flags": {},
-      "order": 10,
+      "order": 13,
       "mode": 0,
       "inputs": [
         {
@@ -428,7 +428,7 @@
           "name": "model",
           "type": "MODEL",
           "links": [
-            62
+            105
           ]
         }
       ],
@@ -456,169 +456,276 @@
       }
     },
     {
-      "id": 27,
-      "type": "BB_MiniMaxH3MotionDirector",
+      "id": 37,
+      "type": "Show any [Crystools]",
       "pos": [
-        3374.614672255431,
-        -550.3536740392803
+        3380.334374098392,
+        -1012.5511199993186
+      ],
+      "size": [
+        346.4166625976562,
+        160
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "any_value",
+          "shape": 7,
+          "type": "*",
+          "link": 102
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "ComfyUI-Crystools",
+        "ver": "2f18256c5b5063937106f29a8e0a7db3ae3869b7",
+        "Node name for S&R": "Show any [Crystools]"
+      }
+    },
+    {
+      "id": 51,
+      "type": "BB_MiniMaxH3MotionDirectorEditor",
+      "pos": [
+        3516.468440807063,
+        -755.3382330925424
       ],
       "size": [
         620,
-        763
+        72
       ],
       "flags": {},
-      "order": 11,
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "storyline",
+          "type": "STRING",
+          "links": [
+            102,
+            103
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "minimax-h3-motion-director",
+        "ver": "0c6a3ff3e421ce68bb3ea261690684cdb3e0887e",
+        "Node name for S&R": "BB_MiniMaxH3MotionDirectorEditor",
+        "mmx_director_widget_state": {
+          "storyline": "{\"version\":5,\"editMode\":\"segment\",\"totalFrames\":1524,\"video\":{\"fileName\":\"\",\"videoFile\":\"\",\"subfolder\":\"\",\"type\":\"input\",\"frames\":[],\"frameMap\":[],\"deletedSourceRanges\":[],\"sourceFrameCount\":0,\"width\":0,\"height\":0,\"storageWidth\":864,\"storageHeight\":480},\"videoClips\":[],\"global\":{\"taskType\":\"t2v — Text to Video\",\"prompt\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"referenceVideo\":{},\"continuousReference\":false},\"runSelectEnabled\":false,\"runSelection\":[],\"segments\":[{\"id\":\"mx0rq7skxxxki\",\"start\":0,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, bold black outlines, and limited TV animation. Low-angle side-tracking shot moving steadily from left to right at ground level. A small, round cream-white bunny with big expressive black eyes, a tiny pink triangle nose, long cream-white floppy ears with soft pink inner linings, a fluffy round white tail, and a bright sky-blue neckerchief tied around its neck strolls happily from left to right through a sun-dappled forest clearing. The bunny hums a tune, its long pink-lined ears bouncing with each light step. Bright, saturated greens and warm golden sunlight filter through the trees.\\n\\noverall_soundscape: Soft forest ambience—birds chirping, leaves rustling, and the light patter of the bunny’s footsteps on grass.\\n\\nnon_diegetic_music: Upbeat, bouncy 80s cartoon synth melody with a cheerful bassline and light xylophone accents.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":39629735449523,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":false,\"visual\":false,\"audio\":false}},{\"id\":\"mx0rqthla5zxa\",\"start\":175,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a medium-wide profile shot from the side, establishing the clearing layout: on screen-left, the small cream-white bunny—wearing its bright sky-blue neckerchief, with a tiny pink triangle nose and long pink-lined floppy ears—stops mid-step and freezes, ears perking straight up. In the center on a patch of dirt sits an oversized, vibrant tangerine-orange carrot with dark horizontal ridge lines and a lush emerald-green leafy top. Directly behind the carrot on screen-right stands a massive, thick brown oak tree trunk. The bunny’s big black eyes widen into classic cartoon “heart-eyes” as it leans toward the carrot, nose twitching excitedly. Warm, saturated forest lighting with a soft spotlight effect on the carrot.\\n\\noverall_soundscape: A sudden “boing” sound effect as the bunny stops, followed by rapid sniffing and a soft, excited squeak.\\n\\nnon_diegetic_music: The cheerful synth melody pauses, replaced by a playful, curious plucked-string motif that builds anticipation.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":236547744020065,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqtyhoulk9\",\"start\":333,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, high-contrast lighting, and dramatic cel-shaded shadows. HARD CUT to a dramatic low-angle three-quarter shot looking past the carrot toward the left side of the clearing. From behind a thick bush on screen-left, a tall, lanky slate-grey wolf with scruffy dark-grey cheek tufts, a long pointed snout, piercing yellow eyes, a bushy black-tipped tail, and a tattered maroon vest creeps out directly behind the unsuspecting bunny. The lanky slate-grey wolf tiptoes toward screen-right in a classic cartoon “sneak” pose—knees bent, arms outstretched, wearing a crooked sly grin. On screen-right, the small cream-white bunny in the sky-blue neckerchief faces the oversized tangerine-orange carrot, completely unaware. Cooler, shadowy forest tones with dappled light.\\n\\noverall_soundscape: A low, cartoonish “dun-dun-dun” sting as the wolf emerges, followed by exaggerated tip-toe footsteps and a tense, quiet forest ambience.\\n\\nnon_diegetic_music: The playful music cuts out abruptly, replaced by a low, ominous synth drone with a ticking percussion pulse that builds suspense.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":151670338719835,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqueqx1ino\",\"start\":508,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bold black outlines, and dynamic motion lines. HARD CUT to a tight over-the-shoulder close-up from just behind the wolf on screen-left, looking past the wolf toward the bunny and the massive brown oak tree trunk directly ahead on screen-right. The tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and piercing yellow eyes—coils back like a spring and launches forward toward screen-right with claws outstretched. Just as the maroon-vested wolf enters mid-air, the tips of the small cream-white bunny’s long pink-lined ears vibrate and shoot straight up with electric-style alert lines, its sky-blue neckerchief fluttering. Dramatic Dutch-angle framing.\\n\\noverall_soundscape: A rising slide-whistle sound as the wolf coils, followed by a sharp whoosh of air and a high-pitched cartoon \\\"ping!\\\" as the bunny’s ears react.\\n\\nnon_diegetic_music: Fast, frantic snare drum roll building to a sharp brass hit.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":161744707057764,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqupuvwo3x\",\"start\":666,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style with exaggerated slapstick physics, bold outlines, and smear frames. HARD CUT to a wide perpendicular side-profile shot showing the full path from left to right: the carrot in the center, and the massive brown oak tree trunk standing directly behind it on screen-right. In a blur of speed, the small cream-white bunny in the sky-blue neckerchief rockets straight vertically up out of frame, leaving a small puff of white cartoon smoke. The lunging lanky slate-grey wolf in the tattered maroon vest rockets horizontally from left to right straight through the empty air and slams face-first into the massive brown oak tree trunk on screen-right, flattening against the bark like an accordion. Bright warm daylight returns to the clearing.\\n\\noverall_soundscape: A rapid \\\"zip!\\\" sound as the bunny vanishes upward, followed by a loud, resonant wooden \\\"BONK!\\\" and a metallic spring rattle as the wolf hits the tree.\\n\\nnon_diegetic_music: Sudden comedic cymbal crash followed by a descending trombone slide.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":140146464598743,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqv3ta9yfu\",\"start\":841,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a front-facing medium close-up at the base of the massive brown oak tree trunk. The tall, lanky slate-grey wolf—with scruffy dark-grey cheek tufts, a long pointed snout, and a tattered maroon vest—slowly peels off the bark and slides down into a crumpled heap against the tree roots. Three tiny yellow cartoon birds and spinning stars orbit around the grey wolf’s head as its yellow eyes spin in opposite directions. A single brown pinecone drops from the branches above and bounces off the wolf’s long snout.\\n\\noverall_soundscape: Soft tweeting sound effects for the circling birds, a hollow wooden \\\"clonk\\\" as the pinecone hits the wolf's snout, and a dizzy groan.\\n\\nnon_diegetic_music: Light, woozy vibraphone and bassoon melody playing a clumsy, off-kilter rhythm.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":5423125858149,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqwh7jot83\",\"start\":999,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bright warm lighting, and energetic limited animation. HARD CUT to a wide high-angle shot looking down at the clearing. The small, round cream-white bunny—with long pink-lined floppy ears, a fluffy white tail, and a bright sky-blue neckerchief—drops down from above and lands gracefully beside the oversized tangerine-orange carrot in the center. The bunny grabs the spiky emerald-green leafy top with both paws, heaves the giant carrot over its shoulder, sticks its tongue out playfully toward the dazed slate-grey wolf slumped against the oak tree on screen-right, and dashes off down a sunlit path toward screen-left, leaving small white dust clouds.\\n\\noverall_soundscape: A playful raspberry sound effect, a cheerful giggle, and rapid, pattering cartoon running footsteps fading into the distance.\\n\\nnon_diegetic_music: The upbeat, bouncy 80s cartoon synth melody and xylophone accents return at a lively tempo.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":108942851346570,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqy2r1pgri\",\"start\":1174,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, dramatic cel-shaded shadows, and bold black outlines. HARD CUT to a low-angle medium shot looking up at the tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and a bushy black-tipped tail—sitting against the brown oak tree trunk. The wolf shakes its head violently to clear the spinning stars, its grey fur ruffled and a large red cartoon bump growing on top of its head. Glaring off-screen toward screen-left where the bunny escaped, the wolf’s yellow eyes narrow and dark eyebrows furrow into an angry V-shape, shaking a fist in frustration as white steam puffs out of its ears.\\n\\noverall_soundscape: A rattling shake sound, a boiling tea-kettle whistle as steam shoots from the wolf's ears, and a grumpy low growl.\\n\\nnon_diegetic_music: Heavy, dramatic low brass and timpani hits underscoring the wolf’s comedic defeat.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":175120999152777,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqyaph2fwd\",\"start\":1349,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, warm golden sunlight, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a cozy, flower-filled sunlit meadow in a centered medium close-up. The small, round cream-white bunny—wearing its bright sky-blue neckerchief, with long pink-lined floppy ears and a tiny pink triangle nose—sits happily facing the camera, taking a big, crunchy bite out of the oversized tangerine-orange carrot with its emerald-green leafy top. The cream-white bunny looks directly into the lens, winks one big black eye, and flashes a big buck-toothed grin. The frame closes with a classic black circular iris-out transition centered on the bunny's winking face.\\n\\noverall_soundscape: A loud, crisp \\\"CRUNCH!\\\" as the bunny bites the carrot, a cheerful little laugh, and a classic cartoon \\\"boing-oing\\\" sound as the black iris closes.\\n\\nnon_diegetic_music: Upbeat 80s synth melody builds to a bright, triumphant finale chord with a sparkling xylophone flourish.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":69733692872486,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}}],\"timelineMode\":\"prompt_batch\",\"shots\":[{\"id\":\"mx0rq7skxxxki\",\"durationSec\":5,\"prompt\":\"\",\"negativePrompt\":\"bad video\",\"startImage\":null,\"endImage\":null,\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":false,\"visual\":false,\"audio\":false},\"seed\":29536195087972}],\"keyframes\":[{\"id\":\"mx0rq7skxxxki\",\"imageFile\":\"\",\"width\":0,\"height\":0,\"start\":0,\"length\":124,\"frameCount\":124,\"durationSec\":5,\"prompt\":\"\",\"negativePrompt\":\"bad video\",\"isStartFrame\":true,\"isEndFrame\":false}],\"durationSec\":5,\"r2vCommon\":{\"refs\":[],\"refAudios\":[],\"refVideos\":[]},\"audioRoles\":{\"version\":2,\"global\":{},\"segments\":{\"mx0rq7skxxxki\":{}}}}",
+          "task_type": "t2v — Text to Video",
+          "total_frames": 1524,
+          "minimax_motion_director_ui": ""
+        }
+      },
+      "widgets_values": [
+        "{\"version\":5,\"editMode\":\"segment\",\"totalFrames\":1524,\"video\":{\"fileName\":\"\",\"videoFile\":\"\",\"subfolder\":\"\",\"type\":\"input\",\"frames\":[],\"frameMap\":[],\"deletedSourceRanges\":[],\"sourceFrameCount\":0,\"width\":0,\"height\":0,\"storageWidth\":864,\"storageHeight\":480},\"videoClips\":[],\"global\":{\"taskType\":\"t2v — Text to Video\",\"prompt\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"referenceVideo\":{},\"continuousReference\":false},\"runSelectEnabled\":false,\"runSelection\":[],\"segments\":[{\"id\":\"mx0rq7skxxxki\",\"start\":0,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, bold black outlines, and limited TV animation. Low-angle side-tracking shot moving steadily from left to right at ground level. A small, round cream-white bunny with big expressive black eyes, a tiny pink triangle nose, long cream-white floppy ears with soft pink inner linings, a fluffy round white tail, and a bright sky-blue neckerchief tied around its neck strolls happily from left to right through a sun-dappled forest clearing. The bunny hums a tune, its long pink-lined ears bouncing with each light step. Bright, saturated greens and warm golden sunlight filter through the trees.\\n\\noverall_soundscape: Soft forest ambience—birds chirping, leaves rustling, and the light patter of the bunny’s footsteps on grass.\\n\\nnon_diegetic_music: Upbeat, bouncy 80s cartoon synth melody with a cheerful bassline and light xylophone accents.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":39629735449523,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":false,\"visual\":false,\"audio\":false}},{\"id\":\"mx0rqthla5zxa\",\"start\":175,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a medium-wide profile shot from the side, establishing the clearing layout: on screen-left, the small cream-white bunny—wearing its bright sky-blue neckerchief, with a tiny pink triangle nose and long pink-lined floppy ears—stops mid-step and freezes, ears perking straight up. In the center on a patch of dirt sits an oversized, vibrant tangerine-orange carrot with dark horizontal ridge lines and a lush emerald-green leafy top. Directly behind the carrot on screen-right stands a massive, thick brown oak tree trunk. The bunny’s big black eyes widen into classic cartoon “heart-eyes” as it leans toward the carrot, nose twitching excitedly. Warm, saturated forest lighting with a soft spotlight effect on the carrot.\\n\\noverall_soundscape: A sudden “boing” sound effect as the bunny stops, followed by rapid sniffing and a soft, excited squeak.\\n\\nnon_diegetic_music: The cheerful synth melody pauses, replaced by a playful, curious plucked-string motif that builds anticipation.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":236547744020065,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqtyhoulk9\",\"start\":333,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, high-contrast lighting, and dramatic cel-shaded shadows. HARD CUT to a dramatic low-angle three-quarter shot looking past the carrot toward the left side of the clearing. From behind a thick bush on screen-left, a tall, lanky slate-grey wolf with scruffy dark-grey cheek tufts, a long pointed snout, piercing yellow eyes, a bushy black-tipped tail, and a tattered maroon vest creeps out directly behind the unsuspecting bunny. The lanky slate-grey wolf tiptoes toward screen-right in a classic cartoon “sneak” pose—knees bent, arms outstretched, wearing a crooked sly grin. On screen-right, the small cream-white bunny in the sky-blue neckerchief faces the oversized tangerine-orange carrot, completely unaware. Cooler, shadowy forest tones with dappled light.\\n\\noverall_soundscape: A low, cartoonish “dun-dun-dun” sting as the wolf emerges, followed by exaggerated tip-toe footsteps and a tense, quiet forest ambience.\\n\\nnon_diegetic_music: The playful music cuts out abruptly, replaced by a low, ominous synth drone with a ticking percussion pulse that builds suspense.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":151670338719835,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqueqx1ino\",\"start\":508,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bold black outlines, and dynamic motion lines. HARD CUT to a tight over-the-shoulder close-up from just behind the wolf on screen-left, looking past the wolf toward the bunny and the massive brown oak tree trunk directly ahead on screen-right. The tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and piercing yellow eyes—coils back like a spring and launches forward toward screen-right with claws outstretched. Just as the maroon-vested wolf enters mid-air, the tips of the small cream-white bunny’s long pink-lined ears vibrate and shoot straight up with electric-style alert lines, its sky-blue neckerchief fluttering. Dramatic Dutch-angle framing.\\n\\noverall_soundscape: A rising slide-whistle sound as the wolf coils, followed by a sharp whoosh of air and a high-pitched cartoon \\\"ping!\\\" as the bunny’s ears react.\\n\\nnon_diegetic_music: Fast, frantic snare drum roll building to a sharp brass hit.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":161744707057764,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqupuvwo3x\",\"start\":666,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style with exaggerated slapstick physics, bold outlines, and smear frames. HARD CUT to a wide perpendicular side-profile shot showing the full path from left to right: the carrot in the center, and the massive brown oak tree trunk standing directly behind it on screen-right. In a blur of speed, the small cream-white bunny in the sky-blue neckerchief rockets straight vertically up out of frame, leaving a small puff of white cartoon smoke. The lunging lanky slate-grey wolf in the tattered maroon vest rockets horizontally from left to right straight through the empty air and slams face-first into the massive brown oak tree trunk on screen-right, flattening against the bark like an accordion. Bright warm daylight returns to the clearing.\\n\\noverall_soundscape: A rapid \\\"zip!\\\" sound as the bunny vanishes upward, followed by a loud, resonant wooden \\\"BONK!\\\" and a metallic spring rattle as the wolf hits the tree.\\n\\nnon_diegetic_music: Sudden comedic cymbal crash followed by a descending trombone slide.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":140146464598743,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqv3ta9yfu\",\"start\":841,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a front-facing medium close-up at the base of the massive brown oak tree trunk. The tall, lanky slate-grey wolf—with scruffy dark-grey cheek tufts, a long pointed snout, and a tattered maroon vest—slowly peels off the bark and slides down into a crumpled heap against the tree roots. Three tiny yellow cartoon birds and spinning stars orbit around the grey wolf’s head as its yellow eyes spin in opposite directions. A single brown pinecone drops from the branches above and bounces off the wolf’s long snout.\\n\\noverall_soundscape: Soft tweeting sound effects for the circling birds, a hollow wooden \\\"clonk\\\" as the pinecone hits the wolf's snout, and a dizzy groan.\\n\\nnon_diegetic_music: Light, woozy vibraphone and bassoon melody playing a clumsy, off-kilter rhythm.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":5423125858149,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqwh7jot83\",\"start\":999,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bright warm lighting, and energetic limited animation. HARD CUT to a wide high-angle shot looking down at the clearing. The small, round cream-white bunny—with long pink-lined floppy ears, a fluffy white tail, and a bright sky-blue neckerchief—drops down from above and lands gracefully beside the oversized tangerine-orange carrot in the center. The bunny grabs the spiky emerald-green leafy top with both paws, heaves the giant carrot over its shoulder, sticks its tongue out playfully toward the dazed slate-grey wolf slumped against the oak tree on screen-right, and dashes off down a sunlit path toward screen-left, leaving small white dust clouds.\\n\\noverall_soundscape: A playful raspberry sound effect, a cheerful giggle, and rapid, pattering cartoon running footsteps fading into the distance.\\n\\nnon_diegetic_music: The upbeat, bouncy 80s cartoon synth melody and xylophone accents return at a lively tempo.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":108942851346570,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqy2r1pgri\",\"start\":1174,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, dramatic cel-shaded shadows, and bold black outlines. HARD CUT to a low-angle medium shot looking up at the tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and a bushy black-tipped tail—sitting against the brown oak tree trunk. The wolf shakes its head violently to clear the spinning stars, its grey fur ruffled and a large red cartoon bump growing on top of its head. Glaring off-screen toward screen-left where the bunny escaped, the wolf’s yellow eyes narrow and dark eyebrows furrow into an angry V-shape, shaking a fist in frustration as white steam puffs out of its ears.\\n\\noverall_soundscape: A rattling shake sound, a boiling tea-kettle whistle as steam shoots from the wolf's ears, and a grumpy low growl.\\n\\nnon_diegetic_music: Heavy, dramatic low brass and timpani hits underscoring the wolf’s comedic defeat.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":175120999152777,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqyaph2fwd\",\"start\":1349,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, warm golden sunlight, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a cozy, flower-filled sunlit meadow in a centered medium close-up. The small, round cream-white bunny—wearing its bright sky-blue neckerchief, with long pink-lined floppy ears and a tiny pink triangle nose—sits happily facing the camera, taking a big, crunchy bite out of the oversized tangerine-orange carrot with its emerald-green leafy top. The cream-white bunny looks directly into the lens, winks one big black eye, and flashes a big buck-toothed grin. The frame closes with a classic black circular iris-out transition centered on the bunny's winking face.\\n\\noverall_soundscape: A loud, crisp \\\"CRUNCH!\\\" as the bunny bites the carrot, a cheerful little laugh, and a classic cartoon \\\"boing-oing\\\" sound as the black iris closes.\\n\\nnon_diegetic_music: Upbeat 80s synth melody builds to a bright, triumphant finale chord with a sparkling xylophone flourish.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":69733692872486,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}}],\"timelineMode\":\"prompt_batch\",\"shots\":[{\"id\":\"mx0rq7skxxxki\",\"durationSec\":5,\"prompt\":\"\",\"negativePrompt\":\"bad video\",\"startImage\":null,\"endImage\":null,\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":false,\"visual\":false,\"audio\":false},\"seed\":29536195087972}],\"keyframes\":[{\"id\":\"mx0rq7skxxxki\",\"imageFile\":\"\",\"width\":0,\"height\":0,\"start\":0,\"length\":124,\"frameCount\":124,\"durationSec\":5,\"prompt\":\"\",\"negativePrompt\":\"bad video\",\"isStartFrame\":true,\"isEndFrame\":false}],\"durationSec\":5,\"r2vCommon\":{\"refs\":[],\"refAudios\":[],\"refVideos\":[]},\"audioRoles\":{\"version\":2,\"global\":{},\"segments\":{\"mx0rq7skxxxki\":{}}}}",
+        "t2v — Text to Video",
+        1524,
+        ""
+      ],
+      "widgets_values_named": {
+        "storyline": "{\"version\":5,\"editMode\":\"segment\",\"totalFrames\":1524,\"video\":{\"fileName\":\"\",\"videoFile\":\"\",\"subfolder\":\"\",\"type\":\"input\",\"frames\":[],\"frameMap\":[],\"deletedSourceRanges\":[],\"sourceFrameCount\":0,\"width\":0,\"height\":0,\"storageWidth\":864,\"storageHeight\":480},\"videoClips\":[],\"global\":{\"taskType\":\"t2v — Text to Video\",\"prompt\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"referenceVideo\":{},\"continuousReference\":false},\"runSelectEnabled\":false,\"runSelection\":[],\"segments\":[{\"id\":\"mx0rq7skxxxki\",\"start\":0,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, bold black outlines, and limited TV animation. Low-angle side-tracking shot moving steadily from left to right at ground level. A small, round cream-white bunny with big expressive black eyes, a tiny pink triangle nose, long cream-white floppy ears with soft pink inner linings, a fluffy round white tail, and a bright sky-blue neckerchief tied around its neck strolls happily from left to right through a sun-dappled forest clearing. The bunny hums a tune, its long pink-lined ears bouncing with each light step. Bright, saturated greens and warm golden sunlight filter through the trees.\\n\\noverall_soundscape: Soft forest ambience—birds chirping, leaves rustling, and the light patter of the bunny’s footsteps on grass.\\n\\nnon_diegetic_music: Upbeat, bouncy 80s cartoon synth melody with a cheerful bassline and light xylophone accents.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":39629735449523,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":false,\"visual\":false,\"audio\":false}},{\"id\":\"mx0rqthla5zxa\",\"start\":175,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a medium-wide profile shot from the side, establishing the clearing layout: on screen-left, the small cream-white bunny—wearing its bright sky-blue neckerchief, with a tiny pink triangle nose and long pink-lined floppy ears—stops mid-step and freezes, ears perking straight up. In the center on a patch of dirt sits an oversized, vibrant tangerine-orange carrot with dark horizontal ridge lines and a lush emerald-green leafy top. Directly behind the carrot on screen-right stands a massive, thick brown oak tree trunk. The bunny’s big black eyes widen into classic cartoon “heart-eyes” as it leans toward the carrot, nose twitching excitedly. Warm, saturated forest lighting with a soft spotlight effect on the carrot.\\n\\noverall_soundscape: A sudden “boing” sound effect as the bunny stops, followed by rapid sniffing and a soft, excited squeak.\\n\\nnon_diegetic_music: The cheerful synth melody pauses, replaced by a playful, curious plucked-string motif that builds anticipation.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":236547744020065,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqtyhoulk9\",\"start\":333,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, high-contrast lighting, and dramatic cel-shaded shadows. HARD CUT to a dramatic low-angle three-quarter shot looking past the carrot toward the left side of the clearing. From behind a thick bush on screen-left, a tall, lanky slate-grey wolf with scruffy dark-grey cheek tufts, a long pointed snout, piercing yellow eyes, a bushy black-tipped tail, and a tattered maroon vest creeps out directly behind the unsuspecting bunny. The lanky slate-grey wolf tiptoes toward screen-right in a classic cartoon “sneak” pose—knees bent, arms outstretched, wearing a crooked sly grin. On screen-right, the small cream-white bunny in the sky-blue neckerchief faces the oversized tangerine-orange carrot, completely unaware. Cooler, shadowy forest tones with dappled light.\\n\\noverall_soundscape: A low, cartoonish “dun-dun-dun” sting as the wolf emerges, followed by exaggerated tip-toe footsteps and a tense, quiet forest ambience.\\n\\nnon_diegetic_music: The playful music cuts out abruptly, replaced by a low, ominous synth drone with a ticking percussion pulse that builds suspense.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":151670338719835,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqueqx1ino\",\"start\":508,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bold black outlines, and dynamic motion lines. HARD CUT to a tight over-the-shoulder close-up from just behind the wolf on screen-left, looking past the wolf toward the bunny and the massive brown oak tree trunk directly ahead on screen-right. The tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and piercing yellow eyes—coils back like a spring and launches forward toward screen-right with claws outstretched. Just as the maroon-vested wolf enters mid-air, the tips of the small cream-white bunny’s long pink-lined ears vibrate and shoot straight up with electric-style alert lines, its sky-blue neckerchief fluttering. Dramatic Dutch-angle framing.\\n\\noverall_soundscape: A rising slide-whistle sound as the wolf coils, followed by a sharp whoosh of air and a high-pitched cartoon \\\"ping!\\\" as the bunny’s ears react.\\n\\nnon_diegetic_music: Fast, frantic snare drum roll building to a sharp brass hit.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":161744707057764,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqupuvwo3x\",\"start\":666,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style with exaggerated slapstick physics, bold outlines, and smear frames. HARD CUT to a wide perpendicular side-profile shot showing the full path from left to right: the carrot in the center, and the massive brown oak tree trunk standing directly behind it on screen-right. In a blur of speed, the small cream-white bunny in the sky-blue neckerchief rockets straight vertically up out of frame, leaving a small puff of white cartoon smoke. The lunging lanky slate-grey wolf in the tattered maroon vest rockets horizontally from left to right straight through the empty air and slams face-first into the massive brown oak tree trunk on screen-right, flattening against the bark like an accordion. Bright warm daylight returns to the clearing.\\n\\noverall_soundscape: A rapid \\\"zip!\\\" sound as the bunny vanishes upward, followed by a loud, resonant wooden \\\"BONK!\\\" and a metallic spring rattle as the wolf hits the tree.\\n\\nnon_diegetic_music: Sudden comedic cymbal crash followed by a descending trombone slide.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":140146464598743,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqv3ta9yfu\",\"start\":841,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a front-facing medium close-up at the base of the massive brown oak tree trunk. The tall, lanky slate-grey wolf—with scruffy dark-grey cheek tufts, a long pointed snout, and a tattered maroon vest—slowly peels off the bark and slides down into a crumpled heap against the tree roots. Three tiny yellow cartoon birds and spinning stars orbit around the grey wolf’s head as its yellow eyes spin in opposite directions. A single brown pinecone drops from the branches above and bounces off the wolf’s long snout.\\n\\noverall_soundscape: Soft tweeting sound effects for the circling birds, a hollow wooden \\\"clonk\\\" as the pinecone hits the wolf's snout, and a dizzy groan.\\n\\nnon_diegetic_music: Light, woozy vibraphone and bassoon melody playing a clumsy, off-kilter rhythm.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":5423125858149,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqwh7jot83\",\"start\":999,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bright warm lighting, and energetic limited animation. HARD CUT to a wide high-angle shot looking down at the clearing. The small, round cream-white bunny—with long pink-lined floppy ears, a fluffy white tail, and a bright sky-blue neckerchief—drops down from above and lands gracefully beside the oversized tangerine-orange carrot in the center. The bunny grabs the spiky emerald-green leafy top with both paws, heaves the giant carrot over its shoulder, sticks its tongue out playfully toward the dazed slate-grey wolf slumped against the oak tree on screen-right, and dashes off down a sunlit path toward screen-left, leaving small white dust clouds.\\n\\noverall_soundscape: A playful raspberry sound effect, a cheerful giggle, and rapid, pattering cartoon running footsteps fading into the distance.\\n\\nnon_diegetic_music: The upbeat, bouncy 80s cartoon synth melody and xylophone accents return at a lively tempo.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":108942851346570,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqy2r1pgri\",\"start\":1174,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, dramatic cel-shaded shadows, and bold black outlines. HARD CUT to a low-angle medium shot looking up at the tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and a bushy black-tipped tail—sitting against the brown oak tree trunk. The wolf shakes its head violently to clear the spinning stars, its grey fur ruffled and a large red cartoon bump growing on top of its head. Glaring off-screen toward screen-left where the bunny escaped, the wolf’s yellow eyes narrow and dark eyebrows furrow into an angry V-shape, shaking a fist in frustration as white steam puffs out of its ears.\\n\\noverall_soundscape: A rattling shake sound, a boiling tea-kettle whistle as steam shoots from the wolf's ears, and a grumpy low growl.\\n\\nnon_diegetic_music: Heavy, dramatic low brass and timpani hits underscoring the wolf’s comedic defeat.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":175120999152777,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mx0rqyaph2fwd\",\"start\":1349,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, warm golden sunlight, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a cozy, flower-filled sunlit meadow in a centered medium close-up. The small, round cream-white bunny—wearing its bright sky-blue neckerchief, with long pink-lined floppy ears and a tiny pink triangle nose—sits happily facing the camera, taking a big, crunchy bite out of the oversized tangerine-orange carrot with its emerald-green leafy top. The cream-white bunny looks directly into the lens, winks one big black eye, and flashes a big buck-toothed grin. The frame closes with a classic black circular iris-out transition centered on the bunny's winking face.\\n\\noverall_soundscape: A loud, crisp \\\"CRUNCH!\\\" as the bunny bites the carrot, a cheerful little laugh, and a classic cartoon \\\"boing-oing\\\" sound as the black iris closes.\\n\\nnon_diegetic_music: Upbeat 80s synth melody builds to a bright, triumphant finale chord with a sparkling xylophone flourish.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"seed\":69733692872486,\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}}],\"timelineMode\":\"prompt_batch\",\"shots\":[{\"id\":\"mx0rq7skxxxki\",\"durationSec\":5,\"prompt\":\"\",\"negativePrompt\":\"bad video\",\"startImage\":null,\"endImage\":null,\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":false,\"visual\":false,\"audio\":false},\"seed\":29536195087972}],\"keyframes\":[{\"id\":\"mx0rq7skxxxki\",\"imageFile\":\"\",\"width\":0,\"height\":0,\"start\":0,\"length\":124,\"frameCount\":124,\"durationSec\":5,\"prompt\":\"\",\"negativePrompt\":\"bad video\",\"isStartFrame\":true,\"isEndFrame\":false}],\"durationSec\":5,\"r2vCommon\":{\"refs\":[],\"refAudios\":[],\"refVideos\":[]},\"audioRoles\":{\"version\":2,\"global\":{},\"segments\":{\"mx0rq7skxxxki\":{}}}}",
+        "task_type": "t2v — Text to Video",
+        "total_frames": 1524,
+        "minimax_motion_director_ui": ""
+      }
+    },
+    {
+      "id": 52,
+      "type": "BB_MiniMaxH3MotionDirectorRenderer",
+      "pos": [
+        4395.272034217372,
+        -1016.4523998246802
+      ],
+      "size": [
+        620,
+        722
+      ],
+      "flags": {},
+      "order": 14,
       "mode": 0,
       "inputs": [
         {
           "name": "model",
           "type": "MODEL",
-          "link": 62
+          "link": 105
         },
         {
           "name": "video_vae",
           "type": "VAE",
-          "link": 63
+          "link": 106
         },
         {
           "name": "audio_vae",
           "type": "VAE",
-          "link": 64
+          "link": 107
         },
         {
           "name": "clip",
           "type": "CLIP",
-          "link": 65
+          "link": 108
         },
         {
           "name": "sampler",
           "type": "SAMPLER",
-          "link": 66
+          "link": 109
         },
         {
           "name": "sigmas",
           "type": "SIGMAS",
-          "link": 67
+          "link": 110
         },
         {
-          "name": "refine_model",
+          "name": "postprocess",
           "shape": 7,
-          "type": "MODEL",
+          "type": "BB_MM_H3_POSTPROCESS",
           "link": null
         },
         {
-          "name": "refine_sampler",
+          "name": "preview",
           "shape": 7,
-          "type": "SAMPLER",
-          "link": null
+          "type": "BB_MM_H3_PREVIEW",
+          "link": 104
         },
         {
-          "name": "refine_sigmas",
-          "shape": 7,
-          "type": "SIGMAS",
-          "link": null
+          "name": "storyline",
+          "type": "STRING",
+          "widget": {
+            "name": "storyline"
+          },
+          "link": 103
         }
       ],
       "outputs": [],
       "properties": {
         "cnr_id": "minimax-h3-motion-director",
-        "ver": "06db035ca2a8af701f0d33904daec1b8371ba7da",
-        "Node name for S&R": "BB_MiniMaxH3MotionDirector",
+        "ver": "0c6a3ff3e421ce68bb3ea261690684cdb3e0887e",
+        "Node name for S&R": "BB_MiniMaxH3MotionDirectorRenderer",
         "mmx_director_widget_state": {
-          "task_type": "t2v — Text to Video",
-          "global_prompt": "",
-          "bd_grp_sample": "Sampling Settings  [External]",
-          "cfg": 1,
-          "seed": 0,
-          "control_after_generate": "randomize",
-          "frame_rate": 24,
+          "storyline": "",
+          "bd_grp_render": "Rendering",
           "width": 864,
           "height": 480,
-          "ref_max_size": 864,
-          "total_frames": 1524,
-          "timeline_data": "{\"version\":5,\"editMode\":\"segment\",\"totalFrames\":1524,\"frameRate\":24,\"video\":{\"fileName\":\"\",\"videoFile\":\"\",\"subfolder\":\"\",\"type\":\"input\",\"frames\":[],\"frameMap\":[]},\"videoClips\":[],\"global\":{\"taskType\":\"t2v — Text to Video\",\"prompt\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"referenceVideo\":{},\"continuousReference\":false},\"output\":{\"mode\":\"fixed\",\"aspectRatio\":\"16:9 (Widescreen)\",\"megapixels\":0.4,\"multiple\":32,\"longEdge\":864,\"width\":864,\"height\":480,\"maxExportFrames\":0,\"exportMode\":\"all\",\"audioMode\":\"generate\",\"continuityEnabled\":false,\"continuityOverlapFrames\":9},\"runSelectEnabled\":false,\"runSelection\":[],\"liveTaePreview\":true,\"segments\":[{\"id\":\"mwyi337i60vzw\",\"start\":0,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, bold black outlines, and limited TV animation. Low-angle side-tracking shot moving steadily from left to right at ground level. A small, round cream-white bunny with big expressive black eyes, a tiny pink triangle nose, long cream-white floppy ears with soft pink inner linings, a fluffy round white tail, and a bright sky-blue neckerchief tied around its neck strolls happily from left to right through a sun-dappled forest clearing. The bunny hums a tune, its long pink-lined ears bouncing with each light step. Bright, saturated greens and warm golden sunlight filter through the trees.\\n\\noverall_soundscape: Soft forest ambience—birds chirping, leaves rustling, and the light patter of the bunny’s footsteps on grass.\\n\\nnon_diegetic_music: Upbeat, bouncy 80s cartoon synth melody with a cheerful bassline and light xylophone accents.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":false,\"visual\":false,\"audio\":false}},{\"id\":\"mwyi3fghdqfjh\",\"start\":175,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a medium-wide profile shot from the side, establishing the clearing layout: on screen-left, the small cream-white bunny—wearing its bright sky-blue neckerchief, with a tiny pink triangle nose and long pink-lined floppy ears—stops mid-step and freezes, ears perking straight up. In the center on a patch of dirt sits an oversized, vibrant tangerine-orange carrot with dark horizontal ridge lines and a lush emerald-green leafy top. Directly behind the carrot on screen-right stands a massive, thick brown oak tree trunk. The bunny’s big black eyes widen into classic cartoon “heart-eyes” as it leans toward the carrot, nose twitching excitedly. Warm, saturated forest lighting with a soft spotlight effect on the carrot.\\n\\noverall_soundscape: A sudden “boing” sound effect as the bunny stops, followed by rapid sniffing and a soft, excited squeak.\\n\\nnon_diegetic_music: The cheerful synth melody pauses, replaced by a playful, curious plucked-string motif that builds anticipation.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3g0winv3d\",\"start\":333,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, high-contrast lighting, and dramatic cel-shaded shadows. HARD CUT to a dramatic low-angle three-quarter shot looking past the carrot toward the left side of the clearing. From behind a thick bush on screen-left, a tall, lanky slate-grey wolf with scruffy dark-grey cheek tufts, a long pointed snout, piercing yellow eyes, a bushy black-tipped tail, and a tattered maroon vest creeps out directly behind the unsuspecting bunny. The lanky slate-grey wolf tiptoes toward screen-right in a classic cartoon “sneak” pose—knees bent, arms outstretched, wearing a crooked sly grin. On screen-right, the small cream-white bunny in the sky-blue neckerchief faces the oversized tangerine-orange carrot, completely unaware. Cooler, shadowy forest tones with dappled light.\\n\\noverall_soundscape: A low, cartoonish “dun-dun-dun” sting as the wolf emerges, followed by exaggerated tip-toe footsteps and a tense, quiet forest ambience.\\n\\nnon_diegetic_music: The playful music cuts out abruptly, replaced by a low, ominous synth drone with a ticking percussion pulse that builds suspense.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3gdrdm7gt\",\"start\":508,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bold black outlines, and dynamic motion lines. HARD CUT to a tight over-the-shoulder close-up from just behind the wolf on screen-left, looking past the wolf toward the bunny and the massive brown oak tree trunk directly ahead on screen-right. The tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and piercing yellow eyes—coils back like a spring and launches forward toward screen-right with claws outstretched. Just as the maroon-vested wolf enters mid-air, the tips of the small cream-white bunny’s long pink-lined ears vibrate and shoot straight up with electric-style alert lines, its sky-blue neckerchief fluttering. Dramatic Dutch-angle framing.\\n\\noverall_soundscape: A rising slide-whistle sound as the wolf coils, followed by a sharp whoosh of air and a high-pitched cartoon \\\"ping!\\\" as the bunny’s ears react.\\n\\nnon_diegetic_music: Fast, frantic snare drum roll building to a sharp brass hit.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3hcjc4csj\",\"start\":666,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style with exaggerated slapstick physics, bold outlines, and smear frames. HARD CUT to a wide perpendicular side-profile shot showing the full path from left to right: the carrot in the center, and the massive brown oak tree trunk standing directly behind it on screen-right. In a blur of speed, the small cream-white bunny in the sky-blue neckerchief rockets straight vertically up out of frame, leaving a small puff of white cartoon smoke. The lunging lanky slate-grey wolf in the tattered maroon vest rockets horizontally from left to right straight through the empty air and slams face-first into the massive brown oak tree trunk on screen-right, flattening against the bark like an accordion. Bright warm daylight returns to the clearing.\\n\\noverall_soundscape: A rapid \\\"zip!\\\" sound as the bunny vanishes upward, followed by a loud, resonant wooden \\\"BONK!\\\" and a metallic spring rattle as the wolf hits the tree.\\n\\nnon_diegetic_music: Sudden comedic cymbal crash followed by a descending trombone slide.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3huho7523\",\"start\":841,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a front-facing medium close-up at the base of the massive brown oak tree trunk. The tall, lanky slate-grey wolf—with scruffy dark-grey cheek tufts, a long pointed snout, and a tattered maroon vest—slowly peels off the bark and slides down into a crumpled heap against the tree roots. Three tiny yellow cartoon birds and spinning stars orbit around the grey wolf’s head as its yellow eyes spin in opposite directions. A single brown pinecone drops from the branches above and bounces off the wolf’s long snout.\\n\\noverall_soundscape: Soft tweeting sound effects for the circling birds, a hollow wooden \\\"clonk\\\" as the pinecone hits the wolf's snout, and a dizzy groan.\\n\\nnon_diegetic_music: Light, woozy vibraphone and bassoon melody playing a clumsy, off-kilter rhythm.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3ieptszb9\",\"start\":999,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bright warm lighting, and energetic limited animation. HARD CUT to a wide high-angle shot looking down at the clearing. The small, round cream-white bunny—with long pink-lined floppy ears, a fluffy white tail, and a bright sky-blue neckerchief—drops down from above and lands gracefully beside the oversized tangerine-orange carrot in the center. The bunny grabs the spiky emerald-green leafy top with both paws, heaves the giant carrot over its shoulder, sticks its tongue out playfully toward the dazed slate-grey wolf slumped against the oak tree on screen-right, and dashes off down a sunlit path toward screen-left, leaving small white dust clouds.\\n\\noverall_soundscape: A playful raspberry sound effect, a cheerful giggle, and rapid, pattering cartoon running footsteps fading into the distance.\\n\\nnon_diegetic_music: The upbeat, bouncy 80s cartoon synth melody and xylophone accents return at a lively tempo.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3mgarrv4y\",\"start\":1174,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, dramatic cel-shaded shadows, and bold black outlines. HARD CUT to a low-angle medium shot looking up at the tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and a bushy black-tipped tail—sitting against the brown oak tree trunk. The wolf shakes its head violently to clear the spinning stars, its grey fur ruffled and a large red cartoon bump growing on top of its head. Glaring off-screen toward screen-left where the bunny escaped, the wolf’s yellow eyes narrow and dark eyebrows furrow into an angry V-shape, shaking a fist in frustration as white steam puffs out of its ears.\\n\\noverall_soundscape: A rattling shake sound, a boiling tea-kettle whistle as steam shoots from the wolf's ears, and a grumpy low growl.\\n\\nnon_diegetic_music: Heavy, dramatic low brass and timpani hits underscoring the wolf’s comedic defeat.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3oht42s30\",\"start\":1349,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, warm golden sunlight, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a cozy, flower-filled sunlit meadow in a centered medium close-up. The small, round cream-white bunny—wearing its bright sky-blue neckerchief, with long pink-lined floppy ears and a tiny pink triangle nose—sits happily facing the camera, taking a big, crunchy bite out of the oversized tangerine-orange carrot with its emerald-green leafy top. The cream-white bunny looks directly into the lens, winks one big black eye, and flashes a big buck-toothed grin. The frame closes with a classic black circular iris-out transition centered on the bunny's winking face.\\n\\noverall_soundscape: A loud, crisp \\\"CRUNCH!\\\" as the bunny bites the carrot, a cheerful little laugh, and a classic cartoon \\\"boing-oing\\\" sound as the black iris closes.\\n\\nnon_diegetic_music: Upbeat 80s synth melody builds to a bright, triumphant finale chord with a sparkling xylophone flourish.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}}],\"width\":864,\"height\":480,\"refMaxSize\":864,\"timelineMode\":\"prompt_batch\",\"seedMode\":\"randomize\"}",
+          "fps": 24,
+          "cfg": 1,
+          "bd_grp_output": "Output",
+          "dirname_prefix": "MiniMaxH3_BB_test_T2VA",
+          "export_mode": "all",
+          "pix_fmt": "yuv420p",
+          "crf": 23,
+          "bd_grp_perf": "Performance",
+          "clear_vram_between_segments": false,
+          "low_ram": false,
           "bd_grp_motion": "Cross-Segment Continuity",
           "motion_context_enabled": true,
           "context_length": 22,
           "source_overlap_frames": 5,
           "audio_context_enabled": true,
-          "color_reanchor_enabled": false,
-          "bd_grp_advanced": "Advanced sampling · Sampling: external",
-          "bd_grp_perf": "Performance",
-          "clear_vram_between_segments": false,
-          "low_ram": false,
-          "bd_grp_experimental": "Experimental",
-          "pin_renorm_enabled": false,
-          "postprocess_config": "{\"version\":9,\"global_refine\":{\"enabled\":false,\"mode\":\"refine\",\"second_sampling_enabled\":true,\"result_previews_enabled\":false,\"denoise\":0.25,\"steps\":0,\"seed_mode\":\"inherit\",\"seed_offset\":1,\"skip_fl2v\":false,\"upscale_method\":\"lanczos\",\"upscale_model\":\"\",\"latent_upscale_model\":\"\",\"latent_upscale_precision\":\"fp16\",\"latent_upscale_device\":\"cuda\",\"vsr_quality\":\"high\",\"resolution_mode\":\"follow_director\",\"aspect\":\"16:9\",\"megapixels\":1,\"width\":1376,\"height\":768,\"rtx_deblur_enabled\":false,\"rtx_deblur_quality\":\"medium\",\"rtx_deblur_strength\":1,\"passes\":1},\"preview\":{\"enabled\":true,\"preview_frames\":8,\"preview_fps\":12,\"max_resolution\":1024,\"jpeg_quality\":80,\"preview_every\":1},\"save\":{\"auto_save\":false,\"filename_prefix\":\"video/MiniMaxH3_Director\",\"format\":\"auto\",\"codec\":\"auto\",\"encoding\":\"auto\",\"crf\":23}}",
-          "bd_grp_output": "Output",
-          "dirname_prefix": "MiniMaxH3_BB",
-          "pix_fmt": "yuv420p",
-          "crf": 23,
-          "minimax_motion_director_ui": ""
+          "color_reanchor_enabled": false
         }
       },
       "widgets_values": [
-        "t2v — Text to Video",
         "",
-        "Sampling Settings  [External]",
-        1,
-        0,
-        "randomize",
-        24,
+        "Rendering",
         864,
         480,
-        864,
-        1524,
-        "{\"version\":5,\"editMode\":\"segment\",\"totalFrames\":1524,\"frameRate\":24,\"video\":{\"fileName\":\"\",\"videoFile\":\"\",\"subfolder\":\"\",\"type\":\"input\",\"frames\":[],\"frameMap\":[]},\"videoClips\":[],\"global\":{\"taskType\":\"t2v — Text to Video\",\"prompt\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"referenceVideo\":{},\"continuousReference\":false},\"output\":{\"mode\":\"fixed\",\"aspectRatio\":\"16:9 (Widescreen)\",\"megapixels\":0.4,\"multiple\":32,\"longEdge\":864,\"width\":864,\"height\":480,\"maxExportFrames\":0,\"exportMode\":\"all\",\"audioMode\":\"generate\",\"continuityEnabled\":false,\"continuityOverlapFrames\":9},\"runSelectEnabled\":false,\"runSelection\":[],\"liveTaePreview\":true,\"segments\":[{\"id\":\"mwyi337i60vzw\",\"start\":0,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, bold black outlines, and limited TV animation. Low-angle side-tracking shot moving steadily from left to right at ground level. A small, round cream-white bunny with big expressive black eyes, a tiny pink triangle nose, long cream-white floppy ears with soft pink inner linings, a fluffy round white tail, and a bright sky-blue neckerchief tied around its neck strolls happily from left to right through a sun-dappled forest clearing. The bunny hums a tune, its long pink-lined ears bouncing with each light step. Bright, saturated greens and warm golden sunlight filter through the trees.\\n\\noverall_soundscape: Soft forest ambience—birds chirping, leaves rustling, and the light patter of the bunny’s footsteps on grass.\\n\\nnon_diegetic_music: Upbeat, bouncy 80s cartoon synth melody with a cheerful bassline and light xylophone accents.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":false,\"visual\":false,\"audio\":false}},{\"id\":\"mwyi3fghdqfjh\",\"start\":175,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a medium-wide profile shot from the side, establishing the clearing layout: on screen-left, the small cream-white bunny—wearing its bright sky-blue neckerchief, with a tiny pink triangle nose and long pink-lined floppy ears—stops mid-step and freezes, ears perking straight up. In the center on a patch of dirt sits an oversized, vibrant tangerine-orange carrot with dark horizontal ridge lines and a lush emerald-green leafy top. Directly behind the carrot on screen-right stands a massive, thick brown oak tree trunk. The bunny’s big black eyes widen into classic cartoon “heart-eyes” as it leans toward the carrot, nose twitching excitedly. Warm, saturated forest lighting with a soft spotlight effect on the carrot.\\n\\noverall_soundscape: A sudden “boing” sound effect as the bunny stops, followed by rapid sniffing and a soft, excited squeak.\\n\\nnon_diegetic_music: The cheerful synth melody pauses, replaced by a playful, curious plucked-string motif that builds anticipation.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3g0winv3d\",\"start\":333,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, high-contrast lighting, and dramatic cel-shaded shadows. HARD CUT to a dramatic low-angle three-quarter shot looking past the carrot toward the left side of the clearing. From behind a thick bush on screen-left, a tall, lanky slate-grey wolf with scruffy dark-grey cheek tufts, a long pointed snout, piercing yellow eyes, a bushy black-tipped tail, and a tattered maroon vest creeps out directly behind the unsuspecting bunny. The lanky slate-grey wolf tiptoes toward screen-right in a classic cartoon “sneak” pose—knees bent, arms outstretched, wearing a crooked sly grin. On screen-right, the small cream-white bunny in the sky-blue neckerchief faces the oversized tangerine-orange carrot, completely unaware. Cooler, shadowy forest tones with dappled light.\\n\\noverall_soundscape: A low, cartoonish “dun-dun-dun” sting as the wolf emerges, followed by exaggerated tip-toe footsteps and a tense, quiet forest ambience.\\n\\nnon_diegetic_music: The playful music cuts out abruptly, replaced by a low, ominous synth drone with a ticking percussion pulse that builds suspense.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3gdrdm7gt\",\"start\":508,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bold black outlines, and dynamic motion lines. HARD CUT to a tight over-the-shoulder close-up from just behind the wolf on screen-left, looking past the wolf toward the bunny and the massive brown oak tree trunk directly ahead on screen-right. The tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and piercing yellow eyes—coils back like a spring and launches forward toward screen-right with claws outstretched. Just as the maroon-vested wolf enters mid-air, the tips of the small cream-white bunny’s long pink-lined ears vibrate and shoot straight up with electric-style alert lines, its sky-blue neckerchief fluttering. Dramatic Dutch-angle framing.\\n\\noverall_soundscape: A rising slide-whistle sound as the wolf coils, followed by a sharp whoosh of air and a high-pitched cartoon \\\"ping!\\\" as the bunny’s ears react.\\n\\nnon_diegetic_music: Fast, frantic snare drum roll building to a sharp brass hit.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3hcjc4csj\",\"start\":666,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style with exaggerated slapstick physics, bold outlines, and smear frames. HARD CUT to a wide perpendicular side-profile shot showing the full path from left to right: the carrot in the center, and the massive brown oak tree trunk standing directly behind it on screen-right. In a blur of speed, the small cream-white bunny in the sky-blue neckerchief rockets straight vertically up out of frame, leaving a small puff of white cartoon smoke. The lunging lanky slate-grey wolf in the tattered maroon vest rockets horizontally from left to right straight through the empty air and slams face-first into the massive brown oak tree trunk on screen-right, flattening against the bark like an accordion. Bright warm daylight returns to the clearing.\\n\\noverall_soundscape: A rapid \\\"zip!\\\" sound as the bunny vanishes upward, followed by a loud, resonant wooden \\\"BONK!\\\" and a metallic spring rattle as the wolf hits the tree.\\n\\nnon_diegetic_music: Sudden comedic cymbal crash followed by a descending trombone slide.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3huho7523\",\"start\":841,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a front-facing medium close-up at the base of the massive brown oak tree trunk. The tall, lanky slate-grey wolf—with scruffy dark-grey cheek tufts, a long pointed snout, and a tattered maroon vest—slowly peels off the bark and slides down into a crumpled heap against the tree roots. Three tiny yellow cartoon birds and spinning stars orbit around the grey wolf’s head as its yellow eyes spin in opposite directions. A single brown pinecone drops from the branches above and bounces off the wolf’s long snout.\\n\\noverall_soundscape: Soft tweeting sound effects for the circling birds, a hollow wooden \\\"clonk\\\" as the pinecone hits the wolf's snout, and a dizzy groan.\\n\\nnon_diegetic_music: Light, woozy vibraphone and bassoon melody playing a clumsy, off-kilter rhythm.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3ieptszb9\",\"start\":999,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bright warm lighting, and energetic limited animation. HARD CUT to a wide high-angle shot looking down at the clearing. The small, round cream-white bunny—with long pink-lined floppy ears, a fluffy white tail, and a bright sky-blue neckerchief—drops down from above and lands gracefully beside the oversized tangerine-orange carrot in the center. The bunny grabs the spiky emerald-green leafy top with both paws, heaves the giant carrot over its shoulder, sticks its tongue out playfully toward the dazed slate-grey wolf slumped against the oak tree on screen-right, and dashes off down a sunlit path toward screen-left, leaving small white dust clouds.\\n\\noverall_soundscape: A playful raspberry sound effect, a cheerful giggle, and rapid, pattering cartoon running footsteps fading into the distance.\\n\\nnon_diegetic_music: The upbeat, bouncy 80s cartoon synth melody and xylophone accents return at a lively tempo.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3mgarrv4y\",\"start\":1174,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, dramatic cel-shaded shadows, and bold black outlines. HARD CUT to a low-angle medium shot looking up at the tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and a bushy black-tipped tail—sitting against the brown oak tree trunk. The wolf shakes its head violently to clear the spinning stars, its grey fur ruffled and a large red cartoon bump growing on top of its head. Glaring off-screen toward screen-left where the bunny escaped, the wolf’s yellow eyes narrow and dark eyebrows furrow into an angry V-shape, shaking a fist in frustration as white steam puffs out of its ears.\\n\\noverall_soundscape: A rattling shake sound, a boiling tea-kettle whistle as steam shoots from the wolf's ears, and a grumpy low growl.\\n\\nnon_diegetic_music: Heavy, dramatic low brass and timpani hits underscoring the wolf’s comedic defeat.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3oht42s30\",\"start\":1349,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, warm golden sunlight, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a cozy, flower-filled sunlit meadow in a centered medium close-up. The small, round cream-white bunny—wearing its bright sky-blue neckerchief, with long pink-lined floppy ears and a tiny pink triangle nose—sits happily facing the camera, taking a big, crunchy bite out of the oversized tangerine-orange carrot with its emerald-green leafy top. The cream-white bunny looks directly into the lens, winks one big black eye, and flashes a big buck-toothed grin. The frame closes with a classic black circular iris-out transition centered on the bunny's winking face.\\n\\noverall_soundscape: A loud, crisp \\\"CRUNCH!\\\" as the bunny bites the carrot, a cheerful little laugh, and a classic cartoon \\\"boing-oing\\\" sound as the black iris closes.\\n\\nnon_diegetic_music: Upbeat 80s synth melody builds to a bright, triumphant finale chord with a sparkling xylophone flourish.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}}],\"width\":864,\"height\":480,\"refMaxSize\":864,\"timelineMode\":\"prompt_batch\",\"seedMode\":\"randomize\"}",
+        24,
+        1,
+        "Output",
+        "MiniMaxH3_BB_test_T2VA",
+        "all",
+        "yuv420p",
+        23,
+        "Performance",
+        false,
+        false,
         "Cross-Segment Continuity",
         true,
         22,
         5,
         true,
-        false,
-        "Advanced sampling · Sampling: external",
-        "Performance",
-        false,
-        false,
-        "Experimental",
-        false,
-        "{\"version\":9,\"global_refine\":{\"enabled\":false,\"mode\":\"refine\",\"second_sampling_enabled\":true,\"result_previews_enabled\":false,\"denoise\":0.25,\"steps\":0,\"seed_mode\":\"inherit\",\"seed_offset\":1,\"skip_fl2v\":false,\"upscale_method\":\"lanczos\",\"upscale_model\":\"\",\"latent_upscale_model\":\"\",\"latent_upscale_precision\":\"fp16\",\"latent_upscale_device\":\"cuda\",\"vsr_quality\":\"high\",\"resolution_mode\":\"follow_director\",\"aspect\":\"16:9\",\"megapixels\":1,\"width\":1376,\"height\":768,\"rtx_deblur_enabled\":false,\"rtx_deblur_quality\":\"medium\",\"rtx_deblur_strength\":1,\"passes\":1},\"preview\":{\"enabled\":true,\"preview_frames\":8,\"preview_fps\":12,\"max_resolution\":1024,\"jpeg_quality\":80,\"preview_every\":1},\"save\":{\"auto_save\":false,\"filename_prefix\":\"video/MiniMaxH3_Director\",\"format\":\"auto\",\"codec\":\"auto\",\"encoding\":\"auto\",\"crf\":23}}",
-        "Output",
-        "MiniMaxH3_BB",
-        "yuv420p",
-        23,
-        ""
+        false
       ],
       "widgets_values_named": {
-        "task_type": "t2v — Text to Video",
-        "global_prompt": "",
-        "bd_grp_sample": "Sampling Settings  [External]",
-        "cfg": 1,
-        "seed": 0,
-        "control_after_generate": "randomize",
-        "frame_rate": 24,
+        "storyline": "",
+        "bd_grp_render": "Rendering",
         "width": 864,
         "height": 480,
-        "ref_max_size": 864,
-        "total_frames": 1524,
-        "timeline_data": "{\"version\":5,\"editMode\":\"segment\",\"totalFrames\":1524,\"frameRate\":24,\"video\":{\"fileName\":\"\",\"videoFile\":\"\",\"subfolder\":\"\",\"type\":\"input\",\"frames\":[],\"frameMap\":[]},\"videoClips\":[],\"global\":{\"taskType\":\"t2v — Text to Video\",\"prompt\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"referenceVideo\":{},\"continuousReference\":false},\"output\":{\"mode\":\"fixed\",\"aspectRatio\":\"16:9 (Widescreen)\",\"megapixels\":0.4,\"multiple\":32,\"longEdge\":864,\"width\":864,\"height\":480,\"maxExportFrames\":0,\"exportMode\":\"all\",\"audioMode\":\"generate\",\"continuityEnabled\":false,\"continuityOverlapFrames\":9},\"runSelectEnabled\":false,\"runSelection\":[],\"liveTaePreview\":true,\"segments\":[{\"id\":\"mwyi337i60vzw\",\"start\":0,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, bold black outlines, and limited TV animation. Low-angle side-tracking shot moving steadily from left to right at ground level. A small, round cream-white bunny with big expressive black eyes, a tiny pink triangle nose, long cream-white floppy ears with soft pink inner linings, a fluffy round white tail, and a bright sky-blue neckerchief tied around its neck strolls happily from left to right through a sun-dappled forest clearing. The bunny hums a tune, its long pink-lined ears bouncing with each light step. Bright, saturated greens and warm golden sunlight filter through the trees.\\n\\noverall_soundscape: Soft forest ambience—birds chirping, leaves rustling, and the light patter of the bunny’s footsteps on grass.\\n\\nnon_diegetic_music: Upbeat, bouncy 80s cartoon synth melody with a cheerful bassline and light xylophone accents.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":false,\"visual\":false,\"audio\":false}},{\"id\":\"mwyi3fghdqfjh\",\"start\":175,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a medium-wide profile shot from the side, establishing the clearing layout: on screen-left, the small cream-white bunny—wearing its bright sky-blue neckerchief, with a tiny pink triangle nose and long pink-lined floppy ears—stops mid-step and freezes, ears perking straight up. In the center on a patch of dirt sits an oversized, vibrant tangerine-orange carrot with dark horizontal ridge lines and a lush emerald-green leafy top. Directly behind the carrot on screen-right stands a massive, thick brown oak tree trunk. The bunny’s big black eyes widen into classic cartoon “heart-eyes” as it leans toward the carrot, nose twitching excitedly. Warm, saturated forest lighting with a soft spotlight effect on the carrot.\\n\\noverall_soundscape: A sudden “boing” sound effect as the bunny stops, followed by rapid sniffing and a soft, excited squeak.\\n\\nnon_diegetic_music: The cheerful synth melody pauses, replaced by a playful, curious plucked-string motif that builds anticipation.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3g0winv3d\",\"start\":333,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, high-contrast lighting, and dramatic cel-shaded shadows. HARD CUT to a dramatic low-angle three-quarter shot looking past the carrot toward the left side of the clearing. From behind a thick bush on screen-left, a tall, lanky slate-grey wolf with scruffy dark-grey cheek tufts, a long pointed snout, piercing yellow eyes, a bushy black-tipped tail, and a tattered maroon vest creeps out directly behind the unsuspecting bunny. The lanky slate-grey wolf tiptoes toward screen-right in a classic cartoon “sneak” pose—knees bent, arms outstretched, wearing a crooked sly grin. On screen-right, the small cream-white bunny in the sky-blue neckerchief faces the oversized tangerine-orange carrot, completely unaware. Cooler, shadowy forest tones with dappled light.\\n\\noverall_soundscape: A low, cartoonish “dun-dun-dun” sting as the wolf emerges, followed by exaggerated tip-toe footsteps and a tense, quiet forest ambience.\\n\\nnon_diegetic_music: The playful music cuts out abruptly, replaced by a low, ominous synth drone with a ticking percussion pulse that builds suspense.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3gdrdm7gt\",\"start\":508,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bold black outlines, and dynamic motion lines. HARD CUT to a tight over-the-shoulder close-up from just behind the wolf on screen-left, looking past the wolf toward the bunny and the massive brown oak tree trunk directly ahead on screen-right. The tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and piercing yellow eyes—coils back like a spring and launches forward toward screen-right with claws outstretched. Just as the maroon-vested wolf enters mid-air, the tips of the small cream-white bunny’s long pink-lined ears vibrate and shoot straight up with electric-style alert lines, its sky-blue neckerchief fluttering. Dramatic Dutch-angle framing.\\n\\noverall_soundscape: A rising slide-whistle sound as the wolf coils, followed by a sharp whoosh of air and a high-pitched cartoon \\\"ping!\\\" as the bunny’s ears react.\\n\\nnon_diegetic_music: Fast, frantic snare drum roll building to a sharp brass hit.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3hcjc4csj\",\"start\":666,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style with exaggerated slapstick physics, bold outlines, and smear frames. HARD CUT to a wide perpendicular side-profile shot showing the full path from left to right: the carrot in the center, and the massive brown oak tree trunk standing directly behind it on screen-right. In a blur of speed, the small cream-white bunny in the sky-blue neckerchief rockets straight vertically up out of frame, leaving a small puff of white cartoon smoke. The lunging lanky slate-grey wolf in the tattered maroon vest rockets horizontally from left to right straight through the empty air and slams face-first into the massive brown oak tree trunk on screen-right, flattening against the bark like an accordion. Bright warm daylight returns to the clearing.\\n\\noverall_soundscape: A rapid \\\"zip!\\\" sound as the bunny vanishes upward, followed by a loud, resonant wooden \\\"BONK!\\\" and a metallic spring rattle as the wolf hits the tree.\\n\\nnon_diegetic_music: Sudden comedic cymbal crash followed by a descending trombone slide.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3huho7523\",\"start\":841,\"length\":158,\"frameCount\":158,\"durationSec\":6,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a front-facing medium close-up at the base of the massive brown oak tree trunk. The tall, lanky slate-grey wolf—with scruffy dark-grey cheek tufts, a long pointed snout, and a tattered maroon vest—slowly peels off the bark and slides down into a crumpled heap against the tree roots. Three tiny yellow cartoon birds and spinning stars orbit around the grey wolf’s head as its yellow eyes spin in opposite directions. A single brown pinecone drops from the branches above and bounces off the wolf’s long snout.\\n\\noverall_soundscape: Soft tweeting sound effects for the circling birds, a hollow wooden \\\"clonk\\\" as the pinecone hits the wolf's snout, and a dizzy groan.\\n\\nnon_diegetic_music: Light, woozy vibraphone and bassoon melody playing a clumsy, off-kilter rhythm.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3ieptszb9\",\"start\":999,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, bright warm lighting, and energetic limited animation. HARD CUT to a wide high-angle shot looking down at the clearing. The small, round cream-white bunny—with long pink-lined floppy ears, a fluffy white tail, and a bright sky-blue neckerchief—drops down from above and lands gracefully beside the oversized tangerine-orange carrot in the center. The bunny grabs the spiky emerald-green leafy top with both paws, heaves the giant carrot over its shoulder, sticks its tongue out playfully toward the dazed slate-grey wolf slumped against the oak tree on screen-right, and dashes off down a sunlit path toward screen-left, leaving small white dust clouds.\\n\\noverall_soundscape: A playful raspberry sound effect, a cheerful giggle, and rapid, pattering cartoon running footsteps fading into the distance.\\n\\nnon_diegetic_music: The upbeat, bouncy 80s cartoon synth melody and xylophone accents return at a lively tempo.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3mgarrv4y\",\"start\":1174,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, dramatic cel-shaded shadows, and bold black outlines. HARD CUT to a low-angle medium shot looking up at the tall, lanky slate-grey wolf—wearing its tattered maroon vest, with scruffy dark-grey cheek tufts and a bushy black-tipped tail—sitting against the brown oak tree trunk. The wolf shakes its head violently to clear the spinning stars, its grey fur ruffled and a large red cartoon bump growing on top of its head. Glaring off-screen toward screen-left where the bunny escaped, the wolf’s yellow eyes narrow and dark eyebrows furrow into an angry V-shape, shaking a fist in frustration as white steam puffs out of its ears.\\n\\noverall_soundscape: A rattling shake sound, a boiling tea-kettle whistle as steam shoots from the wolf's ears, and a grumpy low growl.\\n\\nnon_diegetic_music: Heavy, dramatic low brass and timpani hits underscoring the wolf’s comedic defeat.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}},{\"id\":\"mwyi3oht42s30\",\"start\":1349,\"length\":175,\"frameCount\":175,\"durationSec\":7,\"prompt\":\"integrated_multimodal_description: 80s Saturday-morning cartoon style, warm golden sunlight, vibrant cel-shaded colors, and bold black outlines. HARD CUT to a cozy, flower-filled sunlit meadow in a centered medium close-up. The small, round cream-white bunny—wearing its bright sky-blue neckerchief, with long pink-lined floppy ears and a tiny pink triangle nose—sits happily facing the camera, taking a big, crunchy bite out of the oversized tangerine-orange carrot with its emerald-green leafy top. The cream-white bunny looks directly into the lens, winks one big black eye, and flashes a big buck-toothed grin. The frame closes with a classic black circular iris-out transition centered on the bunny's winking face.\\n\\noverall_soundscape: A loud, crisp \\\"CRUNCH!\\\" as the bunny bites the carrot, a cheerful little laugh, and a classic cartoon \\\"boing-oing\\\" sound as the black iris closes.\\n\\nnon_diegetic_music: Upbeat 80s synth melody builds to a bright, triumphant finale chord with a sparkling xylophone flourish.\",\"negativePrompt\":\"\",\"taskType\":\"\",\"refs\":[],\"refAudios\":[],\"refVideos\":[],\"genImage\":{\"imageFile\":\"\",\"fileName\":\"\"},\"contextLink\":{\"schema\":\"previous_context_link_v1\",\"enabled\":true,\"visual\":true,\"audio\":true}}],\"width\":864,\"height\":480,\"refMaxSize\":864,\"timelineMode\":\"prompt_batch\",\"seedMode\":\"randomize\"}",
+        "fps": 24,
+        "cfg": 1,
+        "bd_grp_output": "Output",
+        "dirname_prefix": "MiniMaxH3_BB_test_T2VA",
+        "export_mode": "all",
+        "pix_fmt": "yuv420p",
+        "crf": 23,
+        "bd_grp_perf": "Performance",
+        "clear_vram_between_segments": false,
+        "low_ram": false,
         "bd_grp_motion": "Cross-Segment Continuity",
         "motion_context_enabled": true,
         "context_length": 22,
         "source_overlap_frames": 5,
         "audio_context_enabled": true,
-        "color_reanchor_enabled": false,
-        "bd_grp_advanced": "Advanced sampling · Sampling: external",
-        "bd_grp_perf": "Performance",
-        "clear_vram_between_segments": false,
-        "low_ram": false,
-        "bd_grp_experimental": "Experimental",
-        "pin_renorm_enabled": false,
-        "postprocess_config": "{\"version\":9,\"global_refine\":{\"enabled\":false,\"mode\":\"refine\",\"second_sampling_enabled\":true,\"result_previews_enabled\":false,\"denoise\":0.25,\"steps\":0,\"seed_mode\":\"inherit\",\"seed_offset\":1,\"skip_fl2v\":false,\"upscale_method\":\"lanczos\",\"upscale_model\":\"\",\"latent_upscale_model\":\"\",\"latent_upscale_precision\":\"fp16\",\"latent_upscale_device\":\"cuda\",\"vsr_quality\":\"high\",\"resolution_mode\":\"follow_director\",\"aspect\":\"16:9\",\"megapixels\":1,\"width\":1376,\"height\":768,\"rtx_deblur_enabled\":false,\"rtx_deblur_quality\":\"medium\",\"rtx_deblur_strength\":1,\"passes\":1},\"preview\":{\"enabled\":true,\"preview_frames\":8,\"preview_fps\":12,\"max_resolution\":1024,\"jpeg_quality\":80,\"preview_every\":1},\"save\":{\"auto_save\":false,\"filename_prefix\":\"video/MiniMaxH3_Director\",\"format\":\"auto\",\"codec\":\"auto\",\"encoding\":\"auto\",\"crf\":23}}",
-        "bd_grp_output": "Output",
-        "dirname_prefix": "MiniMaxH3_BB",
-        "pix_fmt": "yuv420p",
-        "crf": 23,
+        "color_reanchor_enabled": false
+      }
+    },
+    {
+      "id": 53,
+      "type": "BB_MiniMaxH3MotionDirectorPreview",
+      "pos": [
+        3493.5484264281577,
+        -228.1802787272614
+      ],
+      "size": [
+        620,
+        1318
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "preview",
+          "type": "BB_MM_H3_PREVIEW",
+          "links": [
+            104
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "minimax-h3-motion-director",
+        "ver": "0c6a3ff3e421ce68bb3ea261690684cdb3e0887e",
+        "Node name for S&R": "BB_MiniMaxH3MotionDirectorPreview",
+        "mmx_director_widget_state": {
+          "enabled": true,
+          "preview_frames": 8,
+          "preview_fps": 12,
+          "max_resolution": 1024,
+          "jpeg_quality": 80,
+          "preview_every": 1,
+          "minimax_motion_director_ui": ""
+        }
+      },
+      "widgets_values": [
+        true,
+        8,
+        12,
+        1024,
+        80,
+        1,
+        ""
+      ],
+      "widgets_values_named": {
+        "enabled": true,
+        "preview_frames": 8,
+        "preview_fps": 12,
+        "max_resolution": 1024,
+        "jpeg_quality": 80,
+        "preview_every": 1,
         "minimax_motion_director_ui": ""
       }
     }
@@ -665,50 +772,74 @@
       "MODEL"
     ],
     [
-      62,
+      102,
+      51,
+      0,
+      37,
+      0,
+      "STRING"
+    ],
+    [
+      103,
+      51,
+      0,
+      52,
+      8,
+      "STRING"
+    ],
+    [
+      104,
+      53,
+      0,
+      52,
+      7,
+      "BB_MM_H3_PREVIEW"
+    ],
+    [
+      105,
       13,
       0,
-      27,
+      52,
       0,
       "MODEL"
     ],
     [
-      63,
+      106,
       1,
       0,
-      27,
+      52,
       1,
       "VAE"
     ],
     [
-      64,
+      107,
       2,
       0,
-      27,
+      52,
       2,
       "VAE"
     ],
     [
-      65,
+      108,
       5,
       0,
-      27,
+      52,
       3,
       "CLIP"
     ],
     [
-      66,
+      109,
       8,
       0,
-      27,
+      52,
       4,
       "SAMPLER"
     ],
     [
-      67,
+      110,
       11,
       0,
-      27,
+      52,
       5,
       "SIGMAS"
     ]
@@ -742,10 +873,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.7634735480840678,
+      "scale": 0.763473548084069,
       "offset": [
-        -2662.879988623796,
-        965.9016827003805
+        -3369.8914893488973,
+        483.166639574649
       ]
     },
     "frontendVersion": "1.59.10",
@@ -755,7 +886,5 @@
     "VHS_KeepIntermediate": true
   },
   "version": 0.4,
-  "seed_widgets": {
-    "27": 4
-  }
+  "seed_widgets": {}
 }

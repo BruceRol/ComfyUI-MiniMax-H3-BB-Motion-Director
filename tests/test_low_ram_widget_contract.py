@@ -14,6 +14,11 @@ def test_low_ram_is_a_performance_widget_on_both_sides():
     assert "low_ram=True," in node
     assert "low_ram=low_ram," in node
 
+    # The split Renderer does the same: plain widget default, forwarded to the core.
+    renderer = Path("nodes/director_renderer.py").read_text(encoding="utf-8")
+    assert "low_ram=True," in renderer
+    assert "low_ram=low_ram," in renderer
+
 
 def test_low_ram_is_wired_in_the_frontend_performance_group():
     timeline = Path("web/js/minimax_timeline.js").read_text(encoding="utf-8")

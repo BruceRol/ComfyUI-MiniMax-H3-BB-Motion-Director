@@ -7,12 +7,12 @@ import {
 } from "./minimax_timeline_core.mjs?boot=timeline_core_v2";
 import {
     isDirectorNodeDef,
-} from "./minimax_director_classes.mjs?boot=director_classes_v1";
+} from "./minimax_director_classes.mjs?boot=director_classes_v3";
 import {
     localizedWidgetLabel,
     samplingHeaderText,
     sectionTitle,
-} from "./minimax_director_sections_core.mjs?boot=director_sections_v6";
+} from "./minimax_director_sections_core.mjs?boot=director_sections_v7";
 import {
     generatedAudioContinuationShouldBeInteractive,
     restoreContinuityWidgetRenderer,

@@ -88,7 +88,7 @@ function ensureStyles() {
 export function createDirectorModal({
     launcherHost,
     translate,
-    hasInternalDialog, pages = DIRECTOR_PAGES,
+    hasInternalDialog, pages = DIRECTOR_PAGES, showLauncher = true, launcherLabel = "toolbar.openDirector",
     onOpen,
     onClose,
     onResize,
@@ -103,12 +103,12 @@ export function createDirectorModal({
     const launcher = document.createElement("div");
     launcher.className = "mmx-director-launcher";
 
-    const openButton = document.createElement("button");
-    openButton.type = "button";
-    openButton.className = "mmx-director-launcher-open";
-    openButton.dataset.a = "open-director";
+    const openButton = showLauncher ? document.createElement("button") : null;
+    if (openButton) openButton.type = "button";
+    if (openButton) openButton.className = "mmx-director-launcher-open";
+    if (openButton) openButton.dataset.a = "open-director";
 
-    launcher.append(openButton);
+    if (openButton) launcher.append(openButton);
     launcherHost.replaceChildren(launcher);
 
     const overlay = document.createElement("div");
@@ -185,7 +185,7 @@ export function createDirectorModal({
     let currentPage = pages[0];
 
     const refreshStrings = () => {
-        openButton.textContent = translate("toolbar.openDirector");
+        if (openButton) openButton.textContent = translate(launcherLabel);
         title.textContent = translate("modal.directorTitle");
         closeButton.title = translate("modal.close");
         closeButton.setAttribute("aria-label", translate("modal.close"));
@@ -299,7 +299,7 @@ export function createDirectorModal({
             if (resizeRaf != null) cancelAnimationFrame(resizeRaf);
             window.removeEventListener("keydown", api.keyHandler, true);
             window.removeEventListener("resize", scheduleResize);
-            openButton.removeEventListener("click", handleOpenClick);
+            if (openButton) openButton.removeEventListener("click", handleOpenClick);
             closeButton.removeEventListener("click", handleCloseClick);
             previousButton.removeEventListener("click", handlePreviousPage);
             nextButton.removeEventListener("click", handleNextPage);
@@ -360,7 +360,7 @@ export function createDirectorModal({
         api.close();
     };
 
-    openButton.addEventListener("click", handleOpenClick);
+    if (openButton) openButton.addEventListener("click", handleOpenClick);
     closeButton.addEventListener("click", handleCloseClick);
     previousButton.addEventListener("click", handlePreviousPage);
     nextButton.addEventListener("click", handleNextPage);

@@ -9,7 +9,7 @@ import {
 import {
     directorPublicOutputsForNode,
     isDirectorNodeDef,
-} from "./minimax_director_classes.mjs?boot=director_classes_v1";
+} from "./minimax_director_classes.mjs?boot=director_classes_v3";
 
 const REPORT_STYLE_ID = "mmx-director-report-tools";
 const reportEnhancements = new Map();

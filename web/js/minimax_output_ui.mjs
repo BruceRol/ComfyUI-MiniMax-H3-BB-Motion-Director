@@ -338,6 +338,37 @@ function ensureStyles() {
     background:#69b8ff
 }
 
+/* Mounted inside a node's DOM widget: one column, and the cards keep a readable height
+   instead of collapsing to the single line they show when they are empty. */
+.mmx-output-inline-host{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    box-sizing:border-box
+}
+
+.mmx-output--inline{
+    grid-template-columns:1fr;
+    height:auto
+}
+
+.mmx-output--inline .mmx-output-right{
+    overflow:visible
+}
+
+.mmx-output--inline .bd-run-status{
+    min-height:78px
+}
+
+.mmx-output--inline .mmx-output-report{
+    min-height:120px
+}
+
+.mmx-output--inline .mmx-live-viewer,
+.mmx-output--inline .mmx-result-viewer{
+    min-height:180px
+}
+
 @media(max-width:1100px){
     .mmx-result-controls{
         grid-template-columns:auto minmax(120px,1fr) max-content max-content
@@ -771,6 +802,9 @@ export function mountOutputUI(
     `;
 
     if (singleHost) {
+        containers.classList.add("mmx-output-inline-host");
+        liveRoot.classList.add("mmx-output--inline");
+        resultsRoot.classList.add("mmx-output--inline");
         containers.replaceChildren(liveRoot, resultsRoot);
     } else {
         liveContainer.replaceChildren(liveRoot);

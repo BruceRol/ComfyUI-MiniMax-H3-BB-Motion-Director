@@ -1,6 +1,6 @@
 # Step 5 — Editor / Renderer / Postprocess / Preview node split
 
-**Status: decisions recorded, nothing implemented.**
+**Status: 5a and 5b committed (`377cfd6`, `0c6a3ff`); 5c node files written, not committed.**
 Rule: no implementation and no commit without explicit approval. Verification is manual in ComfyUI
 (full restart, hard browser refresh, recreate the nodes, run a workflow).
 
@@ -17,9 +17,9 @@ Baseline commits: `1798c14` (disk-cache removal), `06db035` (English-only), `72c
 | D3 | `BB_MiniMaxH3MotionDirectorPostprocess` approved. Models stay **name-string combos** (minimal change, no `refine_sampling` rewrite). |
 | D4 | `BB_MiniMaxH3MotionDirectorPreview` approved. Preview is displayed **inside the Preview node** (node DOM widget). Plain widgets, no fancy panel. Preview is **optional**. |
 | D5 | Storyline JSON: keep the current v4 shape working first; the format is reviewed later. The JSON string is displayed as the link between the Editor and the Renderer. |
-| D6 | Resolution and export mode are **not** in the JSON. They move from the Editor to the Renderer as widgets. |
+| D6 | Resolution and export mode are **not** in the JSON. They move from the Editor to the Renderer as widgets. Refined by the first manual run: the Renderer shows a **Rendering** group (`width`, `height`, `fps`, `cfg`) and an **Output** group (`dirname_prefix`, `export_mode`, `pix_fmt`, `crf`). There is no long-edge mode any more, so `ref_max_size` is derived from the snapped canvas and is never a widget. FPS is a Renderer widget only: the Editor reads the linked Renderer for its stage timecode. |
 | D7 | The Renderer prints the report to the console during rendering. The Preview node is optional, so no UI panel may be required for the report to exist. |
-| D8 | Postprocess node keeps a DOM panel (it is too rich for plain widgets). The Renderer has no settings button and no Results part. |
+| D8 | Postprocess node keeps a DOM panel (it is too rich for plain widgets), rendered **inline inside the node** — no modal, no button. The Renderer has no settings button and no Results part. Only the Editor shows a launcher button, because it is the only kind with a modal page. |
 | D9 | `save` block of `DEFAULT_POSTPROCESS_CONFIG` is deleted. |
 | D10 | English-only throughout. Every changed module's `?boot=` token is bumped in the same change. |
 
@@ -31,11 +31,21 @@ Baseline commits: `1798c14` (disk-cache removal), `06db035` (English-only), `72c
 
 - `required`: `storyline` (STRING, UI-populated, becomes the output source). No `seed` input: seeds are
   storyline content written by the UI, one fixed value per segment.
+- `required` also carries the two hidden widgets the Generation page writes into the JSON: `task_type` and
+  `total_frames` (`global.taskType` / `totalFrames`). They are kept as widgets so a saved workflow restores
+  them, and the node body hides both. They are not part of the Renderer's contract.
 - `RETURN_TYPES = ("STRING",)`, `RETURN_NAMES = ("storyline",)`, `OUTPUT_NODE = False`.
 - `FUNCTION` returns the storyline JSON. It does not execute anything.
-- Keeps the **Open Director** button; the modal shows only the **Generation** page content.
-- Owns: timeline, segments, per-segment seeds, run selection, media references (filename only).
-- No longer owns: Resolution, export mode, postprocess settings, preview settings, performance flags, writer settings.
+- Keeps the launcher button, labelled **Open Director Editor**; the modal shows only the **Generation** page
+  content, and with a single page there is no tab bar (`createDirectorModal` hides navigation when
+  `pages.length < 2`).
+- The whole **Output section** is removed from the Editor page (aspect, megapixels, long edge, W/H, mode,
+  FPS, export mode, max frames): those are the linked Renderer's widgets. Only the audio mode and the
+  segment-continuity controls remain, and they write through the link to the Renderer.
+- Owns: timeline, segments, per-segment seeds, run selection, media references (filename only),
+  `task_type` / `total_frames`.
+- No longer owns: Resolution, FPS, export mode, postprocess settings, preview settings, performance flags,
+  writer settings.
 
 ### 1.2 `BB_MiniMaxH3MotionDirectorRenderer` (execution)
 
@@ -43,13 +53,18 @@ Baseline commits: `1798c14` (disk-cache removal), `06db035` (English-only), `72c
 - Input order:
   1. `storyline` (STRING, from the Editor)
   2. `model`, `video_vae`, `audio_vae`, `clip`, `sampler`, `sigmas`
-  3. **Output group**: `dirname_prefix`, `pix_fmt`, `crf`, `export_mode` (`all` / `segments`)
-  4. **Resolution**: `width`, `height`, `ref_max_size` (+ the fixed/long-edge mode)
+  3. **Rendering group**: `width`, `height`, `fps`, `cfg`
+  4. **Output group**: `dirname_prefix`, `export_mode` (`all` / `segments`), `pix_fmt`, `crf`
   5. **Performance group**: `clear_vram_between_segments`, `low_ram`
   6. **Cross-Segment Continuity group**: `motion_context_enabled`, `context_length`, `source_overlap_frames`, `audio_context_enabled`, `color_reanchor_enabled`
   7. Optional `postprocess` (`BB_MM_H3_POSTPROCESS`) — unconnected ⇒ postprocess/global refine OFF
   8. Optional `preview` (`BB_MM_H3_PREVIEW`) — unconnected ⇒ preview OFF
-- No settings button, no Results part, no `bd_grp_sample`, no `bd_grp_experimental`.
+- No settings button, no Results part, no `bd_grp_sample`, no `bd_grp_experimental`, no `task_type` /
+  `total_frames` widgets (the Renderer reads them from the JSON), no `ref_max_size` and no
+  `resolution_mode` widget: execution always uses the fixed canvas and derives `ref_max_size` from the
+  snapped width and height.
+- Persisted group layout (model connections are slots, so they are not counted):
+  `[1, "Rendering"]`, `[6, "Output"]`, `[11, "Performance"]`, `[14, "Motion Context"]`.
 - Prints the full MP4 paths and the report to the console (already the case).
 
 ### 1.3 `BB_MiniMaxH3MotionDirectorPostprocess`
@@ -106,21 +121,25 @@ Baseline commits: `1798c14` (disk-cache removal), `06db035` (English-only), `72c
 
 Make it work first with the current v4 shape, then revise the format.
 
-**Stays in the JSON:** `version`, `editMode` / `timelineMode`, `frameRate`, `totalFrames`,
+**Stays in the JSON:** `version`, `editMode` / `timelineMode`, `totalFrames`,
 `runSelectEnabled`, `runSelection`, `videoClips`, `video` (source), `global` (taskType, prompt, refs,
 referenceVideo, continuousReference), `segments` (id, start, length, prompt, taskType, refs, refAudios,
 referenceVideo, `contextLink`, continuity, **seed**).
 
 **Leaves the JSON:** postprocess settings, preview settings, performance flags, writer settings,
-**Resolution**, **export mode**.
+**Resolution**, **export mode**, **frame rate** (`frameRate`), `maxExportFrames`, and the whole `output`
+block. The two serialization choke points (`buildTimelinePayload` and `_mixedPayload`) strip them with
+`stripStorylineOutputFields()`.
 
 Consequences to handle:
 - `build_director_plan` currently reads resolution and export mode from the JSON `output` block
   (`_resolve_export_mode`, `resolve_output_dimensions` with JSON-first fallback). With D6 the plan builder
   must take explicit overrides from the Renderer widgets instead.
 - The Editor's stage/thumbnails compute their aspect from the JSON `output` block. Once Resolution lives on
-  the Renderer, the Editor can only show the effective canvas by reading the linked Renderer — or it shows a
-  fixed placeholder. Decide later.
+  the Renderer, the Editor shows the effective canvas through `syncOutputFromLinkedRenderer()`: an internal
+  view (`this.timeline.output`) derived from the linked Renderer's widgets, always fixed mode, snapped to the
+  32-px grid. The stage timecode reads the linked Renderer's `fps` widget (default 24); the Editor never
+  writes a widget it does not own.
 - `mixed_plan.py` writes `raw["nodeId"]`; that key is a UI key, not an execution key — drop or rename it.
 - Media stays filename/subfolder/type only, resolved from `folder_paths.get_input_directory()` in
   `director/plan.py`. No tensors, no node links.
@@ -148,8 +167,13 @@ Consequences to handle:
   cleanups for the old output slots — decide whether to keep them.
 - `DIRECTOR_PAGES` (`generation`, `postprocess`, `live`, `results`) splits: Editor keeps `generation` only;
   Postprocess gets its own panel; Preview shows the live view; Results disappears.
-- `DIRECTOR_SECTION_IDS` splits: Renderer keeps Continuity + Performance (+ Output); Postprocess gets its
-  own list; Editor has none.
+- `DIRECTOR_SECTION_IDS` splits: Renderer keeps Rendering + Output + Performance + Continuity; Postprocess
+  gets its own list; Editor has none (it has no group headers, so there is nothing to draw around).
+- Inline panels (Postprocess, Preview) make the node grow to fit them: `bindDirectorDomWidgetSizing()`
+  measures the panel's natural height (`height:auto` → `offsetHeight`) because `.mmx-postprocess` is
+  `height:100%`, and re-measures with a `MutationObserver` on `hidden` / `class` so conditional fields resize
+  the node. In single-host mode the output cards keep a readable minimum height instead of collapsing to the
+  single line they show when empty.
 - `getSamplingConnectionState` reads `sampler`/`sigmas` links, which now live on the Renderer. The
   External/Incomplete status must read the linked Renderer, or move to the Renderer.
 - HTTP routes are global (not node-keyed); only the prompt-enhance payload echoes `node`. Unchanged.
@@ -205,7 +229,7 @@ Approved to drop. Removal scope:
 ### 6.3 `bd_grp_sample` ("Sampling settings") group
 
 No longer needed on the Renderer. The group header and the `DIRECTOR_GROUP_WIDGET_LAYOUT` entry disappear;
-`cfg` stays as a Renderer input but without a group header.
+`cfg` stays as a Renderer input and now sits in the **Rendering** group.
 
 ---
 
@@ -236,21 +260,28 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
   `DIRECTOR_GROUP_WIDGET_LAYOUT` indices. Path and indices both change.
 - `tests/test_executor_facade_contract.py` — reads `nodes/director.py` and asserts `dirname_prefix=dirname_prefix,`
   inside the executor call. Path change.
-- `tests/test_postprocess_boot_token_v11.py` + `web/js/tests/minimax_postprocess_bootstrap.test.mjs` — assert
-  `?boot=postprocess_output_v11` in `minimax_timeline.js`.
+- `tests/test_postprocess_boot_token_v12.py` + `web/js/tests/minimax_postprocess_bootstrap_v12.test.mjs` — assert
+  `?boot=postprocess_output_v12` in `minimax_timeline.js` (bumped with the inline-panel change).
+- Tokens bumped in the 5c change: `director_classes_v3`, `director_sections_v7`, `postprocess_output_v12`,
+  `live_results_v5`, `director_modal_v3`, `i18n_en_v6` (new `toolbar.openDirectorEditor` key),
+  `director_ui_recovery_v16`. `web/js/tests/minimax_director_classes.test.mjs` asserts the per-kind hidden
+  widgets (Editor three, Renderer none, Postprocess the config plus the two model-name combos) and the
+  Renderer group layout.
 - `tests/test_h3_latent_model_scan_ui_contract.py` — reads `minimax_postprocess_ui.mjs`.
 - `tests/test_h3_latent_report_contract.py` — reads `executor_core_legacy.py` report lines.
 - `web/js/tests/minimax_director_module_load.test.mjs`, `minimax_mixed_mode_inputs.test.mjs`,
-  `minimax_mixed_browser.test.mjs` need `jsdom` (currently 3 fail — baseline, not regressions).
-- Python tests cannot fully run here (`torch` missing): baseline `4 failed, 35 passed, 11 errors`.
+  `minimax_mixed_browser.test.mjs` need `jsdom` (currently 3 fail — baseline, not regressions). The other 12
+  standalone JS tests pass.
+- Python tests cannot fully run here (`torch` missing): `4 failed, 55 passed, 11 errors`, and all 4 failures +
+  11 errors are the torch-only baseline.
 
 ---
 
 ## 9. Implementation checklist
 
-Nothing below is done except 5a.
+5a and 5b are committed. 5c is written and verified here, not committed.
 
-### 5a — Storyline JSON contract (done, uncommitted)
+### 5a — Storyline JSON contract (done, committed as `377cfd6`)
 - [x] Bump the storyline to version 5; keep the current shape working.
 - [x] Remove postprocess, preview, performance, writer, Resolution and export mode from the JSON
       (the frontend still writes the `output` block until the Renderer owns those widgets).
@@ -264,7 +295,7 @@ Nothing below is done except 5a.
       the shared `buildSeedControl` builder in `minimax_gen_timeline.js` (`SEED_MAX` / `normalizeSeedValue` / `randomSeedValue`). Each control is registered on the Editor (`makeSeedControl` + `_refreshSeedControls`), so "Change seeds" updates every mode. The shared Base seed row and the node `seed` widget are removed: the Global panel head is the Editor **Default seed** control (applied to every segment), the Segment panel head the selected segment.
 - [x] Tests: `tests/test_storyline_seed_contract.py`, `web/js/tests/minimax_storyline_seeds.test.mjs`.
 
-### 5b — UI ownership keyed by `node_id`
+### 5b — UI ownership keyed by `node_id` (done, committed as `0c6a3ff`)
 - [x] `web/js/minimax_director_classes.mjs` (new): kind table, per-kind pages/parts/sections/outputs/
       group layout, graph resolvers, node_id-keyed UI registry. Single source of truth; every consumer
       asks a node which kind it is instead of comparing a hardcoded class string.
@@ -285,12 +316,51 @@ Nothing below is done except 5a.
 - [x] `control_after_generate` removed, and with it the whole `seed` widget (5a); the layout indices
       are now `[1, 10, 16, 17, 20]`.
 
-### 5c — Node files
-- [ ] `nodes/director_editor.py`, `nodes/director_renderer.py`, `nodes/director_postprocess.py`,
+### 5c — Node files (written, not committed)
+- [x] `nodes/director_editor.py`, `nodes/director_renderer.py`, `nodes/director_postprocess.py`,
       `nodes/director_preview.py`.
-- [ ] Custom types `BB_MM_H3_POSTPROCESS` and `BB_MM_H3_PREVIEW`.
-- [ ] `VALIDATE_INPUTS` refine-trio rule moves to the Postprocess node.
-- [ ] `__init__.py` `NODE_CLASS_MAPPINGS` / `NODE_DISPLAY_NAME_MAPPINGS` for the four nodes.
+- [x] Custom types `BB_MM_H3_POSTPROCESS` and `BB_MM_H3_PREVIEW`.
+- [x] `VALIDATE_INPUTS` refine-trio rule moves to the Postprocess node.
+- [x] `__init__.py` `NODE_CLASS_MAPPINGS` / `NODE_DISPLAY_NAME_MAPPINGS` for the four nodes.
+- [x] `storyline_input()` is the storyline STRING only; the Editor's hidden `task_type` / `total_frames`
+      moved to `editor_storyline_ui_inputs()`, and `director_cfg_input()` folded into
+      `renderer_render_inputs()` (the Rendering group). `renderer_resolution_inputs()` and the dead
+      `RESOLUTION_MODES` constant are gone.
+- [x] Frontend: `directorNodeKind` added to the `minimax_timeline.js` import list (the missing import broke
+      every Director node); `DIRECTOR_SECTION_IDS_BY_KIND.renderer` gained `bd_grp_render`,
+      `DIRECTOR_SECTION_GROUP_MEMBERS.bd_grp_render` added and `bd_grp_output` trimmed to the writer settings;
+      the Renderer layout is `[[1,"Rendering"],[6,"Output"],[11,"Performance"],[14,"Motion Context"]]`.
+- [x] Inline panels: the Postprocess and Preview nodes mount their panel in their own DOM widget and the node
+      grows to fit it; the output cards keep a minimum height in single-host mode.
+- [x] Editor page: only the Generation content, no tab bar, whole Output section removed; the button is
+      labelled "Open Director Editor" (`toolbar.openDirectorEditor`, `i18n_en_v6`). The other kinds have no
+      launcher (`DIRECTOR_LAUNCHER_BY_KIND`), the Postprocess and Preview panels are inline
+      (`DIRECTOR_INLINE_UI_BY_KIND`).
+- [x] `DIRECTOR_HIDDEN_WIDGETS_BY_KIND.renderer` is empty: the split Renderer has no hidden widget, every
+      input it takes is a visible widget or a connection. The legacy settings widgets stay hidden only for
+      the combined kind.
+- [x] The Editor never writes a widget it does not own: `syncFrameRateUI` and the mixed-mode FPS handler write
+      `frameRateWidget` only when the kind is not `editor` (the Editor reads the linked Renderer).
+- [x] `buildDOM()` used a bare `node` (only the constructor has it as a parameter), which threw
+      `Generation DOM: node is not defined` on every Editor. It now reads `this.node`.
+- [x] Hidden widgets are applied for every kind through one helper `applyHiddenWidgetsForNode(node)`, called
+      from the editor constructor and from `initDirectorEditor` for the inline kinds. The Postprocess node's
+      `upscale_model` / `latent_upscale_model` combos are hidden because the in-node panel shows the same
+      selects, so the panel is the visible source; `build()` keeps the widget value only as a fallback when
+      the panel has no name.
+- [x] A kind with no modal page (the Renderer) never gets an editor instance: `initDirectorEditor` returns null
+      when `directorPagesForNode(node)` is empty, and `onNodeCreated` skips the DOM widget host for those kinds.
+      The Renderer's widgets are its whole UI.
+- [x] The Editor's Output bar keeps only what the Editor owns (audio mode, segment continuity, the resolution
+      read-out); the Renderer-owned selects and inputs are removed from it, so every `bindEvents` handler for a
+      removed control is guarded (`outMode`, `outLong`, `outW`, `outH`, `fpsInput`, `outMaxFrames`,
+      `outExportMode` can be null on an Editor).
+- [ ] Open item: the Editor's audio mode and segment-continuity controls write `timeline.output.*`, which
+      `stripStorylineOutputFields()` removes from the storyline JSON, so they currently reach nothing. They must
+      either write through the link to the linked Renderer's widgets or the Renderer must read them from the JSON.
+- [x] Tests updated in the same change: `tests/test_split_node_contracts.py`,
+      `tests/test_low_ram_widget_contract.py`, `tests/test_storyline_seed_contract.py` (boot key),
+      `web/js/tests/minimax_director_classes.test.mjs`, `web/js/tests/minimax_postprocess_bootstrap_v12.test.mjs`.
 
 ### 5d — Removals
 - [ ] `bd_grp_experimental` + `pin_renorm_enabled` (full scope in §6.1).
@@ -299,10 +369,12 @@ Nothing below is done except 5a.
 - [ ] `seedControlModeFromWidgets` / `SEED_CONTROL_MODES`.
 
 ### 5e — Frontend + docs + tests
-- [ ] Class constants in the 7 frontend files.
-- [ ] Boot tokens bumped for every changed module.
-- [ ] Tests updated in the same change.
-- [ ] Example workflow regenerated (`workflows/MiniMax H3 BB Motion Editor - T2VA.json`).
+- [x] Class constants: no hardcoded `DIRECTOR_CLASS` left in `web/js` — every consumer asks
+      `directorNodeKind(node)` / `isDirectorNode(node)` from `minimax_director_classes.mjs`.
+- [x] Boot tokens bumped for every changed module (see §8).
+- [x] Tests updated in the same change.
+- [ ] Example workflow regenerated (`workflows/MiniMax H3 BB Motion Editor - T2VA.json`) — still the old
+      single-node shape.
 - [ ] `README.md` + `docs/USER_GUIDE.md` wording (node split, no Results part, per-segment seeds).
 - [ ] Preview display verified in ComfyUI.
 

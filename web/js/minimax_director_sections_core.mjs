@@ -8,6 +8,7 @@ export const DIRECTOR_SECTION_IDS = Object.freeze([
 const COPY = Object.freeze({
     sections: {
         bd_grp_sample: "Sampling Settings",
+        bd_grp_render: "Rendering",
         bd_grp_motion: "Cross-Segment Continuity",
         mmx_postprocess_group: "Post Processing",
         bd_grp_perf: "Performance",

@@ -14,9 +14,15 @@ const {
     directorSectionsForNode,
     directorPublicOutputsForNode,
     directorGroupWidgetLayoutForNode,
+    directorHasLauncherForNode,
+    directorInlineUiForNode,
+    hiddenWidgetsForNode,
+    storylineWidgetNameForNode,
+    continuityUiNodeForNode,
     editorNodeForNode,
     previewNodeForNode,
     postprocessNodeForNode,
+    rendererNodeForNode,
     registerDirectorUi,
     unregisterDirectorUi,
     directorUiEntryForNode,
@@ -24,7 +30,7 @@ const {
     previewUiEntryForNode,
     allDirectorUiEntries,
     clearDirectorUiRegistry,
-} = await import("../minimax_director_classes.mjs?boot=director_classes_v1");
+} = await import("../minimax_director_classes.mjs?boot=director_classes_v3");
 
 // --- kind detection ---------------------------------------------------------
 
@@ -63,7 +69,12 @@ assert.deepEqual(directorOutputPartsForNode(preview), ["live", "results"]);
 const renderer = { id: "12", type: DIRECTOR_CLASSES.renderer };
 assert.deepEqual(directorPagesForNode(renderer), []);
 assert.deepEqual(directorOutputPartsForNode(renderer), []);
-assert.deepEqual(directorSectionsForNode(renderer), ["bd_grp_output", "bd_grp_perf", "bd_grp_motion"]);
+assert.deepEqual(directorSectionsForNode(renderer), [
+    "bd_grp_render",
+    "bd_grp_output",
+    "bd_grp_perf",
+    "bd_grp_motion",
+]);
 assert.deepEqual(directorPublicOutputsForNode(renderer), []);
 
 // Every section id must have a member list, and every member list must start with its header.
@@ -72,7 +83,7 @@ for (const [section, members] of Object.entries(DIRECTOR_SECTION_GROUP_MEMBERS))
 }
 
 // Persisted group-header positions stay valid for the combined node (the widget order
-// the tests assert), and the other kinds have no persisted group layout yet.
+// the tests assert), and the Renderer's entries match its own widget order.
 assert.deepEqual(directorGroupWidgetLayoutForNode({ type: DIRECTOR_CLASSES.combined }), [
     [1, "Sampling settings"],
     [10, "Motion Context"],
@@ -81,6 +92,14 @@ assert.deepEqual(directorGroupWidgetLayoutForNode({ type: DIRECTOR_CLASSES.combi
     [20, "Experimental"],
 ]);
 assert.deepEqual(directorGroupWidgetLayoutForNode(editor), []);
+assert.deepEqual(directorGroupWidgetLayoutForNode(renderer), [
+    [1, "Rendering"],
+    [6, "Output"],
+    [11, "Performance"],
+    [14, "Motion Context"],
+]);
+assert.deepEqual(directorGroupWidgetLayoutForNode({ type: DIRECTOR_CLASSES.postprocess }), []);
+assert.deepEqual(directorGroupWidgetLayoutForNode(preview), []);
 
 // --- graph resolvers ------------------------------------------------------
 
@@ -119,6 +138,30 @@ graph.links[3] = [3, postprocess.id, 0, renderer.id, 2, "BB_MM_H3_POSTPROCESS"];
 renderer.inputs.push({ name: "postprocess", type: "BB_MM_H3_POSTPROCESS", link: 3 });
 assert.equal(postprocessNodeForNode(postprocess, graph), postprocess);
 assert.equal(editorNodeForNode(postprocess, graph), editor);
+
+// Only the Editor has a modal page, so only it shows a button; the Postprocess and Preview
+// nodes render their panel inside the node instead.
+assert.equal(storylineWidgetNameForNode(editor), "storyline");
+assert.equal(storylineWidgetNameForNode({ type: DIRECTOR_CLASSES.combined }), "timeline_data");
+assert.deepEqual(hiddenWidgetsForNode(editor), ["storyline", "task_type", "total_frames"]);
+assert.deepEqual(hiddenWidgetsForNode(renderer), []);
+// The Postprocess node's model-name combos duplicate the panel selects, so they stay hidden.
+assert.deepEqual(hiddenWidgetsForNode(postprocess), [
+    "postprocess_config", "upscale_model", "latent_upscale_model",
+]);
+assert.equal(directorHasLauncherForNode(editor), true);
+assert.equal(directorHasLauncherForNode(renderer), false);
+assert.equal(directorHasLauncherForNode(postprocess), false);
+assert.equal(directorInlineUiForNode(postprocess), "postprocess");
+assert.equal(directorInlineUiForNode(preview), "output");
+// The Renderer has neither a modal page nor an inline panel, so it never gets an editor
+// instance and never a DOM widget host: its widgets are the whole UI.
+assert.equal(directorInlineUiForNode(renderer), null);
+
+// Continuity is execution state: the Editor reaches the Renderer's widgets through the link.
+assert.equal(rendererNodeForNode(editor, graph), renderer);
+assert.equal(continuityUiNodeForNode(editor, graph), renderer);
+assert.equal(continuityUiNodeForNode(renderer, graph), renderer);
 
 // --- UI registry ----------------------------------------------------------
 
@@ -161,7 +204,7 @@ const importers = [
 for (const path of importers) {
     const source = fs.readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
     assert.ok(
-        source.includes("minimax_director_classes.mjs?boot=director_classes_v1"),
+        source.includes("minimax_director_classes.mjs?boot=director_classes_v3"),
         `${path} must import the classes module with the shared cache key`,
     );
     assert.ok(

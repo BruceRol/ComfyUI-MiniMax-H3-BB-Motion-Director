@@ -191,8 +191,8 @@ def test_no_frontend_file_still_labels_a_seed_widget():
 
 def test_boot_keys_match_the_modules_changed_by_the_seed_contract():
     timeline = _read("web/js/minimax_timeline.js")
-    assert 'minimax_i18n.js?boot=i18n_en_v5' in timeline
-    assert 'minimax_timeline.js?boot=director_ui_recovery_v13' in _read("web/js/minimax_prompt_enhancer.js")
+    assert 'minimax_i18n.js?boot=i18n_en_v6' in timeline
+    assert 'minimax_timeline.js?boot=director_ui_recovery_v16' in _read("web/js/minimax_prompt_enhancer.js")
 
     for path in (
         "web/js/minimax_prompt_mentions.js",
@@ -201,7 +201,7 @@ def test_boot_keys_match_the_modules_changed_by_the_seed_contract():
         "web/js/minimax_fl2v.js",
         "web/js/tests/minimax_mixed_mode_inputs.test.mjs",
     ):
-        assert 'minimax_i18n.js?boot=i18n_en_v5' in _read(path), path
+        assert 'minimax_i18n.js?boot=i18n_en_v6' in _read(path), path
 
     # Every importer of the shared Mixed state must use the same cache key.
     for path in (
@@ -215,4 +215,4 @@ def test_boot_keys_match_the_modules_changed_by_the_seed_contract():
     assert 'minimax_mixed_i18n.mjs?boot=mixed_i18n_en_v4' in _read("web/js/minimax_mixed_ui_v2.mjs")
 
     for path in ("web/js/minimax_director_sections.js", "web/js/zz_minimax_director_runtime_fix.js"):
-        assert 'minimax_director_sections_core.mjs?boot=director_sections_v6' in _read(path), path
+        assert 'minimax_director_sections_core.mjs?boot=director_sections_v7' in _read(path), path

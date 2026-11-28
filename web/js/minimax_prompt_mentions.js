@@ -20,7 +20,7 @@ import {
     SEMANTIC_REFERENCE_RE,
     semanticReferenceToken,
 } from "./minimax_reference_assets.mjs";
-import { t } from "./minimax_i18n.js?boot=i18n_en_v5";
+import { t } from "./minimax_i18n.js?boot=i18n_en_v6";
 import {
     activateMentionItem,
     computeMentionMenuPosition,

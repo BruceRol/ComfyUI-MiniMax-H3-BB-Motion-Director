@@ -25,7 +25,7 @@ import {
     resolveTaskKey,
     roundDurationSec,
 } from "./minimax_gen_timeline.js";
-import { t } from "./minimax_i18n.js?boot=i18n_en_v5";
+import { t } from "./minimax_i18n.js?boot=i18n_en_v6";
 import { resolveFl2vEndpointState } from "./minimax_fl2v_state.mjs";
 
 export const FL2V_STYLES = `

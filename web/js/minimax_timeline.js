@@ -11,21 +11,29 @@ import {
     PostprocessConfigStore,
     globalRefineSummary,
     mountPostprocessUI,
-} from "./minimax_postprocess_ui.mjs?boot=postprocess_output_v11";
-import { mountOutputUI } from "./minimax_output_ui.mjs?boot=live_results_v4";
+} from "./minimax_postprocess_ui.mjs?boot=postprocess_output_v12";
+import { mountOutputUI } from "./minimax_output_ui.mjs?boot=live_results_v5";
 import {
     allDirectorUiEntries,
+    directorGroupWidgetLayoutForNode,
+    directorHasLauncherForNode,
+    directorInlineUiForNode,
+    directorNodeKind,
     directorOutputPartsForNode,
     directorPagesForNode,
     directorUiEntryForNode,
+    continuityUiNodeForNode,
     editorNodeForNode,
     findDirectorNodeById,
+    hiddenWidgetsForNode,
     isDirectorNode,
     isDirectorNodeDef,
     previewUiEntryForNode,
     registerDirectorUi,
+    rendererNodeForNode,
+    storylineWidgetNameForNode,
     unregisterDirectorUi,
-} from "./minimax_director_classes.mjs?boot=director_classes_v1";
+} from "./minimax_director_classes.mjs?boot=director_classes_v3";
 import {
     CUSTOM_ASPECT_RATIO,
     DEFAULT_ASPECT_RATIO,
@@ -148,7 +156,7 @@ import {
     aspectDisplayLabel,
     t,
     taskDisplayLabel,
-} from "./minimax_i18n.js?boot=i18n_en_v5";
+} from "./minimax_i18n.js?boot=i18n_en_v6";
 import {
     getSamplingConnectionState,
     repairDirectorGroupWidgetWorkflow,
@@ -158,7 +166,7 @@ import {
     destroyDirectorModalForHost,
     DIRECTOR_LAUNCHER_HEIGHT,
     getDirectorModalForHost,
-} from "./minimax_director_modal.js?boot=director_modal_v2";
+} from "./minimax_director_modal.js?boot=director_modal_v3";
 import {
     contextLinkMode,
     ensureTimelineContextLinks,
@@ -361,10 +369,23 @@ function stripTimelineEphemeralFields(timeline) {
     }
 }
 
-const HIDDEN_WIDGETS = [
-    "timeline_data", "total_frames", "width", "height", "ref_max_size",
-    "task_type", "global_prompt", "frame_rate", "cfg", "postprocess_config",
-];
+// Hidden widgets are per kind in minimax_director_classes.mjs: the Editor shows only its
+// DOM widget, so the storyline JSON and the widgets the Generation page writes are not
+// settings in the node body.
+function linkedRendererWidget(node, name) {
+    const renderer = rendererNodeForNode(node, app.graph ?? app.canvas?.graph);
+    return renderer?.widgets?.find((item) => item?.name === name) || null;
+}
+
+function stripStorylineOutputFields(payload) {
+    if (!payload || typeof payload !== "object") return payload;
+    // Resolution, frame rate, export mode and the frame cap are Renderer widgets, so the
+    // storyline JSON never carries them.
+    for (const key of ["frameRate", "output", "width", "height", "refMaxSize", "exportMode", "maxExportFrames"]) {
+        delete payload[key];
+    }
+    return payload;
+}
 
 const DIRECTOR_WIDGET_LABEL_KEYS = {
     motion_context_enabled: "widget.motionContextEnabled",
@@ -826,6 +847,44 @@ function getNodePostprocessStore(node) {
     return node._mmxPostprocessStore;
 }
 
+// The Preview node's settings are its own widgets, so the output UI's settings card writes
+// through to them and the widget values stay authoritative for execution.
+function getPreviewWidgetStore(node) {
+    if (node?._mmxPreviewStore) return node._mmxPreviewStore;
+    const keys = ["enabled", "preview_frames", "preview_fps", "max_resolution", "jpeg_quality", "preview_every"];
+    const store = {
+        listeners: new Set(),
+        get() {
+            const config = {};
+            for (const key of keys) {
+                const widget = node?.widgets?.find((item) => item?.name === key);
+                config[key] = widget ? widget.value : undefined;
+            }
+            return { preview: config };
+        },
+        patch(section, key, value) {
+            const widget = node?.widgets?.find((item) => item?.name === key);
+            if (widget) widget.value = value;
+            this.notify();
+            return this.get();
+        },
+        subscribe(listener) {
+            this.listeners.add(listener);
+            return () => this.listeners.delete(listener);
+        },
+        notify() {
+            node?.setDirtyCanvas?.(true, true);
+            (app.graph ?? app.canvas?.graph)?.change?.();
+            for (const listener of this.listeners) {
+                try { listener(this.get()); }
+                catch (error) { console.warn("[MiniMax H3 Motion Director] preview store listener failed:", error); }
+            }
+        },
+    };
+    node._mmxPreviewStore = store;
+    return store;
+}
+
 function postprocessProxyState(node, section) {
     const store = getNodePostprocessStore(node);
     const config = store?.get?.();
@@ -865,6 +924,7 @@ function installDirectorPostprocessUi(node) {
     if (!store || !node?.widgets) return;
     const backend = node.widgets.find((item) => item.name === "postprocess_config");
     hideWidget(backend);
+    if (directorInlineUiForNode(node) === "postprocess") return;
     const specs = [
         ["mmx_postprocess_group", null, 26, null, "group"],
         ["mmx_global_refine_proxy", "global_refine", 24, drawPostprocessToggle, "toggle"],
@@ -1019,6 +1079,7 @@ function ensurePinRenormProxy(node, pin) {
 
 function installDirectorContinuityUi(node) {
     if (!node) return;
+    node = continuityUiNodeForNode(node, app.graph ?? app.canvas?.graph) || node;
     if (node._mmxContinuityUiInstalled) {
         const pin = node.widgets?.find((w) => w.name === "pin_renorm_enabled");
         if (pin && !node.widgets?.some((w) => w.name === "mmx_pin_renorm_proxy")) ensurePinRenormProxy(node, pin);
@@ -1054,6 +1115,7 @@ function installDirectorContinuityUi(node) {
 
 function refreshDirectorContinuityUi(node, editor = node?._minimaxEditor) {
     if (!node) return null;
+    node = continuityUiNodeForNode(node, app.graph ?? app.canvas?.graph) || node;
     installDirectorContinuityUi(node);
     if (!node._mmxContinuityUiInstalled) return null;
     const source = node.widgets?.find((w) => w.name === "source_overlap_frames");
@@ -1891,21 +1953,80 @@ function finalizeDirectorWidgetOrder(node) {
 }
 
 function bindDirectorDomWidgetSizing(node, widget) {
-    const minHeight = () => DIRECTOR_LAUNCHER_HEIGHT;
-    widget.computeSize = (width) => [width, DIRECTOR_LAUNCHER_HEIGHT];
+    // A node with an inline panel (the Postprocess and Preview nodes) grows to fit it;
+    // the launcher height is only the minimum for the kinds that show a button.
+    const panelHeight = () => {
+        const panel = node?._minimaxInlinePanel;
+        if (!panel) return DIRECTOR_LAUNCHER_HEIGHT;
+        // The panel is sized by the widget, so its scrollHeight is the widget height, not
+        // the content height. Release the fixed height for one read to measure the panel.
+        const previous = panel.style.height;
+        panel.style.height = "auto";
+        const natural = Math.ceil(panel.offsetHeight || panel.scrollHeight || DIRECTOR_LAUNCHER_HEIGHT);
+        panel.style.height = previous;
+        return Math.max(DIRECTOR_LAUNCHER_HEIGHT, natural);
+    };
+    const minHeight = () => panelHeight();
+    widget.computeSize = (width) => [width, panelHeight()];
     widget.computeLayoutSize = () => ({
-        minHeight: DIRECTOR_LAUNCHER_HEIGHT,
+        minHeight: panelHeight(),
         minWidth: 240,
     });
     if (widget.options) {
         widget.options.getMinHeight = minHeight;
     }
     const el = widget.element;
-    if (el) {
-        el.style.height = `${DIRECTOR_LAUNCHER_HEIGHT}px`;
+    if (!el) return;
+    const apply = () => {
+        const height = panelHeight();
+        el.style.height = `${height}px`;
         el.style.minHeight = `${DIRECTOR_LAUNCHER_HEIGHT}px`;
-        el.style.maxHeight = `${DIRECTOR_LAUNCHER_HEIGHT}px`;
-    }
+        el.style.maxHeight = node?._minimaxInlinePanel ? "none" : `${DIRECTOR_LAUNCHER_HEIGHT}px`;
+    };
+    apply();
+    if (!node?._minimaxInlinePanel || node._minimaxInlineObserver) return;
+    const grow = () => {
+        apply();
+        if (node?.computeSize) {
+            node.setSize([node.size[0], node.computeSize()[1]]);
+            node.setDirtyCanvas?.(true, true);
+        }
+    };
+    // Conditional fields appear and disappear with the config, so the panel height changes.
+    node._minimaxInlineObserver = new MutationObserver(() => grow());
+    node._minimaxInlineObserver.observe(node._minimaxInlinePanel, {
+        subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class"],
+    });
+}
+
+function mountInlinePostprocessPanel(node, container) {
+    const store = getNodePostprocessStore(node);
+    if (!store) return null;
+    const ui = mountPostprocessUI(container, store, {
+        fetchApi: (path) => api.fetchApi(path),
+        directorSize: () => [
+            Number(linkedRendererWidget(node, "width")?.value || 864),
+            Number(linkedRendererWidget(node, "height")?.value || 480),
+        ],
+    });
+    node._minimaxInlineUi = ui;
+    node._minimaxInlinePanel = ui?.host || ui?.root || container;
+    registerDirectorUi(node, null, null);
+    ui?.render?.(store.get());
+    bindDirectorDomWidgetSizing(node, node._minimaxDomWidget);
+    return null;
+}
+
+function mountInlineOutputPanel(node, container) {
+    const store = getPreviewWidgetStore(node);
+    const ui = mountOutputUI(container, store, { parts: directorOutputPartsForNode(node) });
+    node._minimaxInlineUi = ui;
+    // With one host the panel is the whole widget element: both parts live in it, so the
+    // node has to grow to fit both, not only the last root.
+    node._minimaxInlinePanel = ui?.host || ui?.root || container;
+    registerDirectorUi(node, ui, null);
+    bindDirectorDomWidgetSizing(node, node._minimaxDomWidget);
+    return null;
 }
 
 function initDirectorEditor(node) {
@@ -1914,6 +2035,21 @@ function initDirectorEditor(node) {
     if (node._minimaxEditor) return node._minimaxEditor;
     const container = node._minimaxDomWidget?.element;
     if (!container) return null;
+    // The Postprocess and Preview nodes have no editor: their node body is the panel, so
+    // these kinds return null and the callers keep using _minimaxInlineUi.
+    const inline = directorInlineUiForNode(node);
+    applyHiddenWidgetsForNode(node);
+    if (inline === "postprocess") {
+        mountInlinePostprocessPanel(node, container);
+        return null;
+    }
+    if (inline === "output") {
+        mountInlineOutputPanel(node, container);
+        return null;
+    }
+    // A kind with no modal pages (the Renderer) has no editor: its widgets are the
+    // whole UI, so it never gets an editor instance and never a DOM widget host.
+    if (!directorPagesForNode(node).length) return null;
     try {
         installDirectorContinuityUi(node);
         hookTaskTypeWidget(node);
@@ -1963,10 +2099,16 @@ function stopDomEvent(e) {
     e.stopPropagation();
 }
 
+function applyHiddenWidgetsForNode(node) {
+    for (const w of node?.widgets || []) {
+        if (hiddenWidgetsForNode(node).includes(w.name)) hideWidget(w);
+    }
+}
+
 function hideWidget(w) {
     if (!w) return;
     // Group headers in HIDDEN_WIDGETS duplicate timeline panel sections — hide them too.
-    if (w._bdGroupHeader && !HIDDEN_WIDGETS.includes(w.name)) return;
+    if (w._bdGroupHeader && !hiddenWidgetsForNode(w.node).includes(w.name)) return;
     w.hidden = true;
     if (!w.options) w.options = {};
     w.options.hidden = true;
@@ -2231,6 +2373,8 @@ class MiniMaxH3MotionDirectorEditor {
         this._directorModalController = createDirectorModal({
             launcherHost: this.launcherContainer,
             pages: directorPagesForNode(this.node),
+            showLauncher: directorHasLauncherForNode(this.node),
+            launcherLabel: this.kind === "editor" ? "toolbar.openDirectorEditor" : "toolbar.openDirector",
             translate: t,
             hasInternalDialog: () => (
                 !!this._modalEl
@@ -2277,13 +2421,15 @@ class MiniMaxH3MotionDirectorEditor {
         // never the LiteGraph node's compact launcher host.
         this.container = this._directorModalContent;
 
-        for (const w of node.widgets || []) {
-            if (HIDDEN_WIDGETS.includes(w.name)) hideWidget(w);
-        }
+        this.kind = directorNodeKind(node);
+        applyHiddenWidgetsForNode(this.node);
 
-        this.timelineWidget = this.widget("timeline_data");
+        this.timelineWidget = this.widget(storylineWidgetNameForNode(node));
         this.totalFramesWidget = this.widget("total_frames");
-        this.frameRateWidget = this.widget("frame_rate");
+        // FPS is a Renderer widget only: the Editor reads the linked Renderer for its
+        // stage timecode, so the storyline JSON never carries a frame rate.
+        this.frameRateWidget = this.widget("frame_rate")
+            || (this.kind === "editor" ? linkedRendererWidget(node, "fps") : null);
         this.taskTypeWidget = this.widget("task_type");
         this.globalPromptWidget = this.widget("global_prompt");
         this.negativePromptWidget = null;
@@ -2307,14 +2453,23 @@ class MiniMaxH3MotionDirectorEditor {
         };
         initPhase("Generation state", () => this.ensureContextLinks());
         initPhase("Generation DOM", () => this.buildDOM());
-        this.postprocessUi = initPhase("Postprocess page", () => mountPostprocessUI(
-            this._directorModalController.pages.postprocess,
-            this.postprocessStore,
-            {
-                fetchApi: (path) => api.fetchApi(path),
-                directorSize: () => [Number(this.widthWidget?.value || 864), Number(this.heightWidget?.value || 480)],
-            },
-        ));
+        const postprocessPage = this._directorModalController.pages?.postprocess;
+        this.postprocessUi = postprocessPage
+            ? initPhase("Postprocess page", () => mountPostprocessUI(
+                postprocessPage,
+                this.postprocessStore,
+                {
+                    fetchApi: (path) => api.fetchApi(path),
+                    directorSize: () => {
+                        const renderer = rendererNodeForNode(this.node) || this.node;
+                        return [
+                            Number(linkedRendererWidget(this.node, "width")?.value || 864),
+                            Number(linkedRendererWidget(this.node, "height")?.value || 480),
+                        ];
+                    },
+                },
+            ))
+            : null;
         const outputParts = directorOutputPartsForNode(this.node);
         this._ownOutputUi = outputParts.length
             ? initPhase("Live Preview / Results pages", () => mountOutputUI(
@@ -2547,6 +2702,7 @@ class MiniMaxH3MotionDirectorEditor {
     }
 
     buildTimelinePayload() {
+        this.syncOutputFromLinkedRenderer();
         if (this.isMixedMode()) return this._mixedPayload();
         this.ensureContextLinks();
         this._syncSeedState();
@@ -2736,13 +2892,13 @@ class MiniMaxH3MotionDirectorEditor {
     _writeTimelineWidget() {
         if (this.isMixedMode()) {
             if (!this.timelineWidget) return;
-            this.timelineWidget.value = JSON.stringify(this._mixedPayload());
+            this.timelineWidget.value = JSON.stringify(stripStorylineOutputFields(this._mixedPayload()));
             this.node.setDirtyCanvas(true, false);
             return;
         }
         if (!this.timelineWidget) return;
         this.syncFromWidgets();
-        this.timelineWidget.value = JSON.stringify(this.buildTimelinePayload());
+        this.timelineWidget.value = JSON.stringify(stripStorylineOutputFields(this.buildTimelinePayload()));
         this.node.setDirtyCanvas(true, false);
     }
 
@@ -2863,6 +3019,7 @@ class MiniMaxH3MotionDirectorEditor {
                 <label data-i18n="output.totalDurationSec">Total duration (sec)</label>
                 <input type="number" class="bd-num" data-r="fl2v-total" min="1" max="99999" step="0.1" value="5" style="width:64px" disabled data-i18n-title="tooltip.fl2vTotalInput">
             </span>
+            <span class="bd-output-fields" data-r="output-fields">
             <label data-i18n="output.resolution">Output resolution</label>
             <select class="bd-select" data-r="out-aspect" data-i18n-title="tooltip.aspectRatio" style="max-width:200px">
                 ${RESOLUTION_ASPECTS.map(([label]) => `<option value="${label}"${label === DEFAULT_ASPECT_RATIO ? " selected" : ""}>${aspectDisplayLabel(label)}</option>`).join("")}
@@ -2907,6 +3064,7 @@ class MiniMaxH3MotionDirectorEditor {
                 <label data-i18n="output.maxFrames">Max frames</label>
                 <input type="number" class="bd-num" data-r="out-max-frames" min="0" max="999999" step="1" value="0" style="width:64px">
             </span>
+            </span>
             <span class="bd-continuous-ref hidden" data-r="segment-continuity-wrap" hidden aria-hidden="true" title="">
                 <label><input type="checkbox" data-r="segment-continuity-cb"><span data-i18n="output.segmentContinuity">Segment continuity</span></label>
                 <span class="bd-meta" data-i18n="output.continuityOverlap">Overlap frames</span>
@@ -2915,6 +3073,16 @@ class MiniMaxH3MotionDirectorEditor {
         this.r2vCommonToggle = mountR2vCommonToggle(outputBar);
         this.mainBody.appendChild(outputBar);
         this.outputBarEl = outputBar;
+        if (directorNodeKind(this.node) === "editor") {
+            // Resolution, FPS, export mode and the frame cap are the linked Renderer's
+            // widgets: the Editor page keeps only the audio mode and segment continuity.
+            const fields = outputBar.querySelector('[data-r="output-fields"]');
+            for (const el of fields ? [...fields.children] : []) {
+                const key = el.dataset?.r;
+                if (key === "out-audio-wrap" || key === "out-preview" || key === "out-hint") continue;
+                el.remove();
+            }
+        }
 
         // Model-result preview lives exclusively on the Output page.
         this.liveSampleEl = null;
@@ -3251,7 +3419,7 @@ class MiniMaxH3MotionDirectorEditor {
 
         this._promptMentionControllers = mountPromptImageMentions(this);
 
-        this.outMode.onchange = () => this.onOutputField("mode", this.outMode.value);
+        if (this.outMode) this.outMode.onchange = () => this.onOutputField("mode", this.outMode.value);
         if (this.outAspect) {
             this.outAspect.onchange = () => this.onOutputField("aspectRatio", this.outAspect.value);
         }
@@ -3278,16 +3446,18 @@ class MiniMaxH3MotionDirectorEditor {
             };
             this.outMp.addEventListener("keydown", (e) => e.stopPropagation());
         }
-        this.outLong.onchange = () => this.onOutputField("longEdge", +this.outLong.value);
-        this.outW.onchange = () => this.onOutputField("width", +this.outW.value);
-        this.outH.onchange = () => this.onOutputField("height", +this.outH.value);
-        this.fpsInput.onchange = () => this.onFrameRateChanged(this.fpsInput.value);
-        this.fpsInput.oninput = () => {
-            clearTimeout(this._fpsInputTimer);
-            this._fpsInputTimer = setTimeout(() => this.onFrameRateChanged(this.fpsInput.value), 350);
-        };
-        this.outMaxFrames.onchange = () => this.onOutputField("maxExportFrames", +this.outMaxFrames.value);
-        this.outExportMode.onchange = () => this.onOutputField("exportMode", this.outExportMode.value);
+        if (this.outLong) this.outLong.onchange = () => this.onOutputField("longEdge", +this.outLong.value);
+        if (this.outW) this.outW.onchange = () => this.onOutputField("width", +this.outW.value);
+        if (this.outH) this.outH.onchange = () => this.onOutputField("height", +this.outH.value);
+        if (this.fpsInput) {
+            this.fpsInput.onchange = () => this.onFrameRateChanged(this.fpsInput.value);
+            this.fpsInput.oninput = () => {
+                clearTimeout(this._fpsInputTimer);
+                this._fpsInputTimer = setTimeout(() => this.onFrameRateChanged(this.fpsInput.value), 350);
+            };
+        }
+        if (this.outMaxFrames) this.outMaxFrames.onchange = () => this.onOutputField("maxExportFrames", +this.outMaxFrames.value);
+        if (this.outExportMode) this.outExportMode.onchange = () => this.onOutputField("exportMode", this.outExportMode.value);
         if (this.outAudioMode) {
             this.outAudioMode.onchange = () => this.onOutputField("audioMode", this.outAudioMode.value);
         }
@@ -5538,10 +5708,30 @@ class MiniMaxH3MotionDirectorEditor {
         return coerceTimelineFps(this.fpsInput?.value ?? this.frameRateWidget?.value ?? this.timeline.frameRate ?? 24);
     }
 
+    /** The Editor's stage aspect is the linked Renderer's canvas: it has no Output section. */
+    syncOutputFromLinkedRenderer() {
+        if (this.kind !== "editor") return this.timeline?.output || {};
+        const snap = (value, fallback) => {
+            const rounded = Math.round((Number(value) || fallback) / 32) * 32;
+            return Math.max(32, rounded);
+        };
+        const width = snap(linkedRendererWidget(this.node, "width")?.value, 864);
+        const height = snap(linkedRendererWidget(this.node, "height")?.value, 480);
+        const out = { ...(this.timeline?.output || {}) };
+        out.mode = "fixed";
+        out.width = width;
+        out.height = height;
+        out.longEdge = Math.max(width, height);
+        this.timeline.output = out;
+        return out;
+    }
+
     syncFrameRateUI(value = null) {
         const fps = coerceTimelineFps(value ?? this.fpsInput?.value ?? this.frameRateWidget?.value ?? this.timeline.frameRate ?? 24);
         this.timeline.frameRate = fps;
-        if (this.frameRateWidget) this.frameRateWidget.value = fps;
+        // The Editor only reads the linked Renderer's FPS widget; writing through the link
+        // would let the Editor change a widget it does not own.
+        if (this.frameRateWidget && this.kind !== "editor") this.frameRateWidget.value = fps;
         if (this.fpsInput) this.fpsInput.value = fps;
         return fps;
     }
@@ -5663,7 +5853,7 @@ class MiniMaxH3MotionDirectorEditor {
             const fps = coerceTimelineFps(value);
             const state = this._ensureMixedTimeline();
             state.frameRate = fps;
-            if (this.frameRateWidget) this.frameRateWidget.value = fps;
+            if (this.frameRateWidget && this.kind !== "editor") this.frameRateWidget.value = fps;
             if (this.fpsInput) this.fpsInput.value = String(fps);
             this.mixedTimeline = normalizeMixedTimeline(state);
             this.scheduleTimelineSync();
@@ -6018,6 +6208,7 @@ class MiniMaxH3MotionDirectorEditor {
     }
 
     updateOutputPreview() {
+        this.syncOutputFromLinkedRenderer();
         if (!this.outPreview) return;
         if (this.isImageBatch() && (this.getTaskKey() === "i2i" || this.getTaskKey() === "i2v")) {
             const out = this.timeline.output || {};
@@ -10367,6 +10558,12 @@ app.registerExtension({
             // Group headers may be re-resolved after widget construction.
             queueMicrotask(() => applyDirectorWidgetLabels(this));
             this.size = [620, 420];
+            if (!directorPagesForNode(this).length && !directorInlineUiForNode(this)) {
+                // The Renderer has no node UI: no launcher host and no inline panel,
+                // so it gets no DOM widget and no editor instance.
+                finalizeDirectorWidgetOrder(this);
+                return r;
+            }
 
             // Idempotent: avoid a second DOM stack if onNodeCreated is wrapped twice.
             if (this._minimaxDomWidget?.element) {
@@ -10505,7 +10702,9 @@ app.registerExtension({
                 this._mmxPostprocessStore?.reload?.();
                 applyDirectorWidgetLabels(this);
                 const ed = initDirectorEditor(this) || this._minimaxEditor;
-                if (!ed) return;
+                // The Postprocess and Preview nodes have no editor: their node body is the
+                // inline panel, so there is no timeline state to restore for them.
+                if (!ed?._loadNativeTimelineState) return;
                 const initTotal = Math.max(0, parseInt(ed.totalFramesWidget?.value || 124, 10));
                 const initFps = coerceTimelineFps(ed.frameRateWidget?.value || 24);
                 ed.timeline = ed._loadNativeTimelineState(ed.timelineWidget?.value, initTotal, initFps);

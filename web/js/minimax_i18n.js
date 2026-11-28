@@ -27,6 +27,7 @@ const STRINGS = {
     "toolbar.modeSegment": "Segment",
     "toolbar.deleteSplitPoint": "Delete split point",
     "toolbar.openDirector": "Open Director",
+    "toolbar.openDirectorEditor": "Open Director Editor",
     "toolbar.noVideo": "No video uploaded",
     "modal.directorTitle": "MiniMax H3 Motion Director",
     "modal.close": "Close",

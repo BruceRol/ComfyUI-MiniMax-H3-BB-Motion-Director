@@ -4,12 +4,12 @@ import {
     DIRECTOR_SECTION_GROUP_MEMBERS,
     directorSectionsForNode,
     isDirectorNodeDef,
-} from "./minimax_director_classes.mjs?boot=director_classes_v1";
+} from "./minimax_director_classes.mjs?boot=director_classes_v3";
 import {
     localizedWidgetLabel,
     samplingHeaderText,
     sectionTitle,
-} from "./minimax_director_sections_core.mjs?boot=director_sections_v6";
+} from "./minimax_director_sections_core.mjs?boot=director_sections_v7";
 
 const SYNC_MS = 250;
 const SECTION_GAP = 9;

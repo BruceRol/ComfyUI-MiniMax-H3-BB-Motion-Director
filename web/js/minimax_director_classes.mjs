@@ -70,6 +70,50 @@ export const DIRECTOR_OUTPUT_PARTS_BY_KIND = Object.freeze({
     preview: Object.freeze(["live", "results"]),
 });
 
+// Kinds that show the launcher button. Only the Editor has a modal page, so only it is
+// openable; the Postprocess and Preview nodes render their panel inside the node, and the
+// Renderer has no page at all because its report goes to the console.
+export const DIRECTOR_LAUNCHER_BY_KIND = Object.freeze({
+    combined: true,
+    editor: true,
+    renderer: false,
+    postprocess: false,
+    preview: false,
+});
+
+// Panel mounted inside the node's own DOM widget instead of a modal page.
+export const DIRECTOR_INLINE_UI_BY_KIND = Object.freeze({
+    combined: null,
+    editor: null,
+    renderer: null,
+    postprocess: "postprocess",
+    preview: "output",
+});
+
+// Storyline widget name per kind. The Editor's contract is the storyline JSON; the
+// combined node still uses the legacy name, so both work while the split is in progress.
+export const DIRECTOR_STORYLINE_WIDGET_BY_KIND = Object.freeze({
+    combined: "timeline_data",
+    editor: "storyline",
+});
+
+// Widgets hidden inside the node body, per kind. The Editor shows only its DOM widget:
+// the storyline JSON and the two hidden widgets the Generation page writes are not settings.
+export const DIRECTOR_HIDDEN_WIDGETS_BY_KIND = Object.freeze({
+    combined: Object.freeze([
+        "timeline_data", "total_frames", "width", "height", "ref_max_size",
+        "task_type", "global_prompt", "frame_rate", "cfg", "postprocess_config",
+    ]),
+    editor: Object.freeze(["storyline", "task_type", "total_frames"]),
+    // The split Renderer has no hidden widget: every input it takes is a visible widget or a
+    // connection. Only the combined node still hides the legacy settings widgets.
+    renderer: Object.freeze([]),
+    // The model-name combos are hidden too: the in-node panel already shows the same selects,
+    // so the panel is the only visible source for them.
+    postprocess: Object.freeze(["postprocess_config", "upscale_model", "latent_upscale_model"]),
+    preview: Object.freeze(["preview_config"]),
+});
+
 // Group headers each kind draws a frame around.
 export const DIRECTOR_SECTION_IDS_BY_KIND = Object.freeze({
     combined: Object.freeze([
@@ -79,7 +123,12 @@ export const DIRECTOR_SECTION_IDS_BY_KIND = Object.freeze({
         "bd_grp_perf",
     ]),
     editor: Object.freeze([]),
-    renderer: Object.freeze(["bd_grp_output", "bd_grp_perf", "bd_grp_motion"]),
+    renderer: Object.freeze([
+        "bd_grp_render",
+        "bd_grp_output",
+        "bd_grp_perf",
+        "bd_grp_motion",
+    ]),
     postprocess: Object.freeze(["mmx_postprocess_group"]),
     preview: Object.freeze([]),
 });
@@ -103,7 +152,20 @@ export const DIRECTOR_SECTION_GROUP_MEMBERS = Object.freeze({
         "mmx_global_refine_summary",
     ]),
     bd_grp_perf: Object.freeze(["bd_grp_perf", "clear_vram_between_segments", "low_ram"]),
-    bd_grp_output: Object.freeze(["bd_grp_output", "dirname_prefix", "pix_fmt", "crf", "export_mode"]),
+    bd_grp_render: Object.freeze([
+        "bd_grp_render",
+        "width",
+        "height",
+        "fps",
+        "cfg",
+    ]),
+    bd_grp_output: Object.freeze([
+        "bd_grp_output",
+        "dirname_prefix",
+        "export_mode",
+        "pix_fmt",
+        "crf",
+    ]),
 });
 
 // Public output slots each kind keeps. The Editor's storyline output is its own
@@ -116,8 +178,9 @@ export const DIRECTOR_PUBLIC_OUTPUTS_BY_KIND = Object.freeze({
     preview: Object.freeze(["preview"]),
 });
 
-// Persisted group-header widget positions, per kind. Only the combined node exists
-// today; the other kinds stay empty until their node files define the widget order.
+// Persisted group-header widget positions, per kind, matching each node's widget order.
+// Only the combined node exists today; the other kinds stay empty until their node files
+// define the widget order.
 export const DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND = Object.freeze({
     combined: Object.freeze([
         [1, "Sampling settings"],
@@ -127,13 +190,48 @@ export const DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND = Object.freeze({
         [20, "Experimental"],
     ]),
     editor: Object.freeze([]),
-    renderer: Object.freeze([]),
+    // Renderer widget order: storyline, Rendering group (canvas, FPS, CFG), Output group
+    // (subdirectory, export mode, pixel format, CRF), Performance, Continuity. Model
+    // connections are slots, so they are not counted here, and the Editor's hidden
+    // task_type / total_frames widgets are not part of this node.
+    renderer: Object.freeze([
+        [1, "Rendering"],
+        [6, "Output"],
+        [11, "Performance"],
+        [14, "Motion Context"],
+    ]),
     postprocess: Object.freeze([]),
     preview: Object.freeze([]),
 });
 
 export function directorPagesForKind(kind) {
     return DIRECTOR_PAGES_BY_KIND[kind] || [];
+}
+
+export function directorHasLauncherForKind(kind) {
+    return !!DIRECTOR_LAUNCHER_BY_KIND[kind];
+}
+
+export function directorInlineUiForKind(kind) {
+    return DIRECTOR_INLINE_UI_BY_KIND[kind] || null;
+}
+
+export function directorHasLauncherForNode(node) {
+    return directorHasLauncherForKind(directorNodeKind(node));
+}
+
+export function directorInlineUiForNode(node) {
+    return directorInlineUiForKind(directorNodeKind(node));
+}
+
+export function storylineWidgetNameForNode(node) {
+    return DIRECTOR_STORYLINE_WIDGET_BY_KIND[directorNodeKind(node)]
+        || DIRECTOR_STORYLINE_WIDGET_BY_KIND.combined;
+}
+
+export function hiddenWidgetsForNode(node) {
+    return DIRECTOR_HIDDEN_WIDGETS_BY_KIND[directorNodeKind(node)]
+        || DIRECTOR_HIDDEN_WIDGETS_BY_KIND.combined;
 }
 
 export function directorOutputPartsForKind(kind) {
@@ -262,6 +360,25 @@ export function postprocessNodeForNode(node, graph) {
     const kind = directorNodeKind(node);
     if (kind === "postprocess") return node;
     return linkedNodeOfKind(node, "postprocess", "postprocess", graph);
+}
+
+/** The Renderer that executes a node's storyline. The Renderer is its own owner. */
+export function rendererNodeForNode(node, graph) {
+    const kind = directorNodeKind(node);
+    if (kind === "renderer") return node;
+    for (const target of directorOutputTargetNodes(node, graph)) {
+        if (directorNodeKind(target) === "renderer") return target;
+    }
+    return null;
+}
+
+/**
+ * The node whose widgets carry the continuity values the Generation page edits.
+ * Continuity is execution state, so it lives on the Renderer and the Editor reaches it
+ * through the link. The combined node is its own owner.
+ */
+export function continuityUiNodeForNode(node, graph) {
+    return rendererNodeForNode(node, graph) || node;
 }
 
 // ---------------------------------------------------------------------------
