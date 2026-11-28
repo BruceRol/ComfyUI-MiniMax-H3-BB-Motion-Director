@@ -1,6 +1,8 @@
 // Seeds are storyline content: the Editor writes them into the JSON, so there is no
 // per-run seed-control widget (control_after_generate) on the node.
 
+import { directorGroupWidgetLayoutForNode, isDirectorNode } from "./minimax_director_classes.mjs?boot=director_classes_v1";
+
 function hasLink(input) {
     return input?.link !== null && input?.link !== undefined;
 }
@@ -31,16 +33,8 @@ const DIRECTOR_GROUP_INPUT_NAMES = new Set([
 // group (followed by the string dirname_prefix) is intentionally not listed.
 // There is no seed widget at all: seeds are storyline content owned by the Editor,
 // one fixed value per segment, so nothing here can shift a seed slot.
-const DIRECTOR_GROUP_WIDGET_LAYOUT = Object.freeze([
-    [1, "Sampling settings"],
-    [10, "Motion Context"],
-    [16, "Advanced sampling"],
-    [17, "Performance"],
-    [20, "Experimental"],
-]);
-
 function isDirectorWorkflowNode(node) {
-    return String(node?.type || node?.comfyClass || "") === "BB_MiniMaxH3MotionDirector";
+    return isDirectorNode(node);
 }
 
 function removePersistedDirectorGroupInputs(node) {
@@ -59,7 +53,7 @@ function restoreMissingDirectorGroupWidgetValues(node) {
     const values = node?.widgets_values;
     if (!Array.isArray(values)) return 0;
     let inserted = 0;
-    for (const [index, fallback] of DIRECTOR_GROUP_WIDGET_LAYOUT) {
+    for (const [index, fallback] of directorGroupWidgetLayoutForNode(node)) {
         // Every BDBROUP value is a string; the widget immediately following each
         // group is numeric/boolean. This makes a missing group slot unambiguous.
         if (index <= values.length && typeof values[index] !== "string") {

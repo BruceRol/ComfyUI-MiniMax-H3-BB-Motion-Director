@@ -12,7 +12,20 @@ import {
     globalRefineSummary,
     mountPostprocessUI,
 } from "./minimax_postprocess_ui.mjs?boot=postprocess_output_v11";
-import { mountOutputUI } from "./minimax_output_ui.mjs?boot=live_results_v3";
+import { mountOutputUI } from "./minimax_output_ui.mjs?boot=live_results_v4";
+import {
+    allDirectorUiEntries,
+    directorOutputPartsForNode,
+    directorPagesForNode,
+    directorUiEntryForNode,
+    editorNodeForNode,
+    findDirectorNodeById,
+    isDirectorNode,
+    isDirectorNodeDef,
+    previewUiEntryForNode,
+    registerDirectorUi,
+    unregisterDirectorUi,
+} from "./minimax_director_classes.mjs?boot=director_classes_v1";
 import {
     CUSTOM_ASPECT_RATIO,
     DEFAULT_ASPECT_RATIO,
@@ -145,7 +158,7 @@ import {
     destroyDirectorModalForHost,
     DIRECTOR_LAUNCHER_HEIGHT,
     getDirectorModalForHost,
-} from "./minimax_director_modal.js?boot=live_results_v2";
+} from "./minimax_director_modal.js?boot=director_modal_v2";
 import {
     contextLinkMode,
     ensureTimelineContextLinks,
@@ -2144,6 +2157,22 @@ function parseTimeline(raw, totalFrames, fps, defaultSeed = 0) {
 }
 
 class MiniMaxH3MotionDirectorEditor {
+    // The Live Preview / Results unit is mounted by exactly one node: this one, or the
+    // linked Preview node once the split exists. Run status, run selection and the
+    // report panel follow that owner, so they are resolved through the node_id
+    // registry instead of being captured at construction time.
+    get outputUi() {
+        return this._ownOutputUi || previewUiEntryForNode(this.node, eventGraph())?.ui || null;
+    }
+
+    get runStatusEl() { return this.outputUi?.runStatusEl || null; }
+    get runTitleEl() { return this.outputUi?.runTitleEl || null; }
+    get runDetailEl() { return this.outputUi?.runDetailEl || null; }
+    get runOverallEl() { return this.outputUi?.runOverallEl || null; }
+    get runPhaseEl() { return this.outputUi?.runPhaseEl || null; }
+    get runSelectBar() { return this.outputUi?.runSelectBar || null; }
+    get runSelectSummary() { return this.outputUi?.runSelectSummary || null; }
+
     constructor(node, container, domWidget) {
         this.node = node;
         this.launcherContainer = container;
@@ -2180,6 +2209,9 @@ class MiniMaxH3MotionDirectorEditor {
         this._runHighlightSeg = -1;
         this._lastRunProgressDetail = null;
         this._lastRunErrorMessage = null;
+        // Set by a node that hosts the whole output UI in its own DOM widget (the
+        // Preview node). The combined node keeps one container per modal page.
+        this.outputHost = null;
         this._modalEl = null;
         this._modalKeyHandler = null;
         this._directorModalOverlay = null;
@@ -2198,6 +2230,7 @@ class MiniMaxH3MotionDirectorEditor {
 
         this._directorModalController = createDirectorModal({
             launcherHost: this.launcherContainer,
+            pages: directorPagesForNode(this.node),
             translate: t,
             hasInternalDialog: () => (
                 !!this._modalEl
@@ -2282,24 +2315,19 @@ class MiniMaxH3MotionDirectorEditor {
                 directorSize: () => [Number(this.widthWidget?.value || 864), Number(this.heightWidget?.value || 480)],
             },
         ));
-        this.outputUi = initPhase("Live Preview / Results pages", () => mountOutputUI(
-            {
-                live: this._directorModalController.pages.live,
-                results: this._directorModalController.pages.results,
-            },
-            this.postprocessStore,
-        ));
+        const outputParts = directorOutputPartsForNode(this.node);
+        this._ownOutputUi = outputParts.length
+            ? initPhase("Live Preview / Results pages", () => mountOutputUI(
+                this.outputHost || this._directorModalController.pages,
+                this.postprocessStore,
+                { parts: outputParts },
+            ))
+            : null;
 
-        this.outputUi.setPageVisibility(
+        this.outputUi?.setPageVisibility(
             this._directorModalController.currentPage,
         );
-        this.runStatusEl = this.outputUi.runStatusEl;
-        this.runTitleEl = this.outputUi.runTitleEl;
-        this.runDetailEl = this.outputUi.runDetailEl;
-        this.runOverallEl = this.outputUi.runOverallEl;
-        this.runPhaseEl = this.outputUi.runPhaseEl;
-        this.runSelectBar = this.outputUi.runSelectBar;
-        this.runSelectSummary = this.outputUi.runSelectSummary;
+        registerDirectorUi(this.node, this._ownOutputUi, this);
         this.bindEvents();
         this.refreshStrings();
         this._directorMode = getDirectorMode(this.taskTypeWidget?.value);
@@ -3106,13 +3134,6 @@ class MiniMaxH3MotionDirectorEditor {
         this.segmentContinuityCb = this.root.querySelector('[data-r="segment-continuity-cb"]');
         this.segmentContinuityOverlap = this.root.querySelector('[data-r="segment-continuity-overlap"]');
         this.outPreview = this.root.querySelector('[data-r="out-preview"]');
-        this.runStatusEl = this.root.querySelector('[data-r="run-status"]');
-        this.runTitleEl = this.root.querySelector('[data-r="run-title"]');
-        this.runDetailEl = this.root.querySelector('[data-r="run-detail"]');
-        this.runOverallEl = this.root.querySelector('[data-r="run-overall"]');
-        this.runPhaseEl = this.root.querySelector('[data-r="run-phase"]');
-        this.runSelectBar = this.root.querySelector('[data-r="run-select-bar"]');
-        this.runSelectSummary = this.root.querySelector('[data-r="run-select-summary"]');
         this.btnRunSelectToggle = this.root.querySelector('[data-a="run-select-toggle"]');
         this.runSelectAllWrap = this.root.querySelector('[data-r="run-select-all-wrap"]');
         this.runSelectAllCb = this.root.querySelector('[data-r="run-select-all-cb"]');
@@ -3416,9 +3437,10 @@ class MiniMaxH3MotionDirectorEditor {
         this._r2vCommonPopover?.destroy?.();
         this._r2vCommonPopover = null;
         this.postprocessUi?.destroy?.();
-        this.outputUi?.destroy?.();
+        this._ownOutputUi?.destroy?.();
         this.postprocessUi = null;
-        this.outputUi = null;
+        this._ownOutputUi = null;
+        unregisterDirectorUi(this.node);
         this._directorModalController?.destroy();
         this._directorModalController = null;
         this._directorModalOverlay = null;
@@ -10163,30 +10185,22 @@ class MiniMaxH3MotionDirectorEditor {
 }
 
 function findDirectorNode(nodeId) {
-    const id = String(nodeId);
-    const graph = app.graph ?? app.canvas?.graph;
-    for (const node of graph?._nodes ?? graph?.nodes ?? []) {
-        if (String(node.id) === id) return node;
-    }
-    return null;
+    return findDirectorNodeById(nodeId, app.graph ?? app.canvas?.graph);
+}
+
+function eventGraph() {
+    return app.graph ?? app.canvas?.graph;
 }
 
 function clearAllDirectorRunStatus() {
-    const graph = app.graph ?? app.canvas?.graph;
-    for (const node of graph?._nodes ?? graph?.nodes ?? []) {
-        node._minimaxEditor?.clearRunProgress?.();
+    for (const entry of allDirectorUiEntries()) {
+        entry.editor?.clearRunProgress?.();
     }
 }
 
 /** Old workflows may still list removed output slots (e.g. segment_images). */
 function isMiniMaxH3MotionDirectorNode(node) {
-    const cls = node?.comfyClass || node?.type || "";
-    return cls === "BB_MiniMaxH3MotionDirector";
-}
-
-function isDirectorNodeDef(nodeType, nodeData) {
-    const cls = nodeType?.comfyClass || nodeData?.name || "";
-    return cls === "BB_MiniMaxH3MotionDirector";
+    return isDirectorNode(node);
 }
 
 function stripDeprecatedDirectorOutputs(node) {
@@ -10246,11 +10260,8 @@ app.registerExtension({
     },
     async setup() {
         const flushDirectors = () => {
-            const graph = app.graph ?? app.canvas?.graph;
-            for (const node of graph?._nodes ?? graph?.nodes ?? []) {
-                const editor = node._minimaxEditor;
-                if (!editor) continue;
-                editor.ensureRunSelectionSerialized?.();
+            for (const entry of allDirectorUiEntries()) {
+                entry.editor?.ensureRunSelectionSerialized?.();
             }
         };
         if (app.queuePrompt && !app.queuePrompt._minimaxPatched) {
@@ -10264,27 +10275,30 @@ app.registerExtension({
         }
 
         api.addEventListener("minimax_motion_director_progress", ({ detail }) => {
-            findDirectorNode(detail?.node_id)?._minimaxEditor?.setRunProgress?.(detail);
+            directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph())
+                ?.editor?.setRunProgress?.(detail);
         });
 
         api.addEventListener("minimax_motion_director_preview", ({ detail }) => {
-            const editor = findDirectorNode(detail?.node_id)?._minimaxEditor;
+            const entry = directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph());
+            const editor = entry?.editor;
             if (!editor) return;
             editor.outputUi?.consumePreview?.(detail);
         });
 
         api.addEventListener("minimax_motion_director_report", ({ detail }) => {
-            findDirectorNode(detail?.node_id)?._minimaxEditor?.outputUi?.setReport?.(detail?.report || "");
+            directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph())
+                ?.editor?.outputUi?.setReport?.(detail?.report || "");
         });
 
         api.addEventListener("minimax_motion_director_audio", ({ detail }) => {
-            findDirectorNode(detail?.node_id)?._minimaxEditor?.outputUi?.setAudio?.(detail);
+            directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph())
+                ?.editor?.outputUi?.setAudio?.(detail);
         });
 
         api.addEventListener("executing", ({ detail }) => {
             if (detail == null) return;
-            const node = findDirectorNode(detail);
-            const editor = node?._minimaxEditor;
+            const editor = directorUiEntryForNode(findDirectorNode(detail), eventGraph())?.editor;
             if (!editor) return;
             editor.flushTimelineSync?.();
             editor.outputUi?.clear?.();
@@ -10308,9 +10322,9 @@ app.registerExtension({
         });
 
         api.addEventListener("execution_error", ({ detail }) => {
-            const node = findDirectorNode(detail?.node_id);
-            if (node?._minimaxEditor) {
-                node._minimaxEditor.setRunError(detail?.exception_message || t("executing.error"));
+            const editor = directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph())?.editor;
+            if (editor) {
+                editor.setRunError(detail?.exception_message || t("executing.error"));
             }
         });
 

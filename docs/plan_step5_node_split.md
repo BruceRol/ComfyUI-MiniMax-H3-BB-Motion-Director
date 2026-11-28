@@ -265,12 +265,22 @@ Nothing below is done except 5a.
 - [x] Tests: `tests/test_storyline_seed_contract.py`, `web/js/tests/minimax_storyline_seeds.test.mjs`.
 
 ### 5b — UI ownership keyed by `node_id`
-- [ ] Editor/Renderer/Preview resolvers in `minimax_timeline.js`.
-- [ ] Event routing for progress / preview / report / audio / executing / execution_error.
-- [ ] `DIRECTOR_PAGES` split; `mountOutputUI` accepts a single container.
-- [ ] `DIRECTOR_SECTION_IDS` split; `DIRECTOR_GROUP_WIDGET_LAYOUT` re-derived.
-- [ ] `DIRECTOR_PUBLIC_OUTPUTS` updated so the Editor's `storyline` output is not stripped.
-- [ ] `clearAllDirectorRunStatus()` retargeted.
+- [x] `web/js/minimax_director_classes.mjs` (new): kind table, per-kind pages/parts/sections/outputs/
+      group layout, graph resolvers, node_id-keyed UI registry. Single source of truth; every consumer
+      asks a node which kind it is instead of comparing a hardcoded class string.
+- [x] Editor/Renderer/Preview resolvers (`editorNodeForNode`, `previewNodeForNode`,
+      `postprocessNodeForNode`, `directorUiEntryForNode`, `previewUiEntryForNode`).
+- [x] Event routing for progress / preview / report / audio / executing / execution_error resolves
+      `editorNodeForNode(node, graph)` then the owning UI entry.
+- [x] `DIRECTOR_PAGES` split per kind (`createDirectorModal` takes a `pages` option); `mountOutputUI`
+      accepts a single DOM container (the Preview node's widget) and `setPageVisibility` is a no-op there.
+- [x] `DIRECTOR_SECTION_IDS` split per kind; `DIRECTOR_GROUP_WIDGET_LAYOUT` moved to the classes module
+      as `DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND` and read through `directorGroupWidgetLayoutForNode`.
+- [x] `DIRECTOR_PUBLIC_OUTPUTS` updated so the Editor's `storyline` output is not stripped.
+- [x] `clearAllDirectorRunStatus()` retargeted to `allDirectorUiEntries()`.
+- [x] Run status / report ownership: the output UI is one indivisible unit owned by exactly one node
+      (the combined node, or the linked Preview node). The Editor keeps the run *state* and reaches the
+      elements through the registry, so there is never a second competing instance.
 - [x] Seed buttons: "Change seeds" (all) + per-segment "Change seed" — done in 5a.
 - [x] `control_after_generate` removed, and with it the whole `seed` widget (5a); the layout indices
       are now `[1, 10, 16, 17, 20]`.
@@ -300,8 +310,10 @@ Nothing below is done except 5a.
 
 ## 10. Open questions
 
-1. **Run status + report panel owner**: the Preview node (recommended, since the Renderer has no Results
-   part) or nowhere? If the Preview node is optional, the report must still reach the console.
+1. **Run status + report panel owner**: resolved — the output UI (live preview + results + report + run
+   status + run select bar) is one indivisible unit owned by the node that mounts it: the combined node,
+   or the linked Preview node. If no Preview node is connected the combined node / Editor keeps it, so the
+   report still reaches the console.
 2. **Editor stage aspect** once Resolution moves to the Renderer: read the linked Renderer's widgets, or show
    a fixed placeholder?
 3. **`color_reanchor_enabled`** stays in the Continuity group on the Renderer — confirm.
@@ -321,7 +333,7 @@ Nothing below is done except 5a.
 | 2026-11-27 | Step 5 analysis + decisions recorded in this file | Done (no code changed) |
 | 2026-11-27 | 5a JSON contract (seeds, Resolution/export-mode overrides, `control_after_generate` removal, per-mode seed controls, tests) | Done, uncommitted — needs a manual ComfyUI run |
 | 2026-11-27 | 5a seed model simplified: no Editor `seed` widget and no `global.seed`; only `segments[].seed`, plus the Editor default seed (UI state) and the Global panel head control | Done, uncommitted — needs a manual ComfyUI run |
-| — | 5b UI ownership | Not started |
+| 2026-11-28 | 5b UI ownership: `minimax_director_classes.mjs` (kinds, per-kind tables, graph resolvers, node_id UI registry), per-node modal pages, single-container output UI, kind-aware sections/outputs/layout, event routing, editor run-status getters, boot keys bumped, new JS contract test | Done, uncommitted — needs a manual ComfyUI run |
 | — | 5c Node files | Not started |
 | — | 5d Removals | Not started |
 | — | 5e Frontend/docs/tests | Not started |

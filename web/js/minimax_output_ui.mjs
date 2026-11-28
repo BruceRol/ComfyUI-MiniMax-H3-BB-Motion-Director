@@ -379,11 +379,15 @@ function dataUrl(b64, mediaType = "image/jpeg") {
 export function mountOutputUI(
     containers,
     store,
+    options = {},
 ) {
     ensureStyles();
 
-    const liveContainer = containers?.live;
-    const resultsContainer = containers?.results;
+    // A single DOM host (the Preview node's widget) carries both parts; the Director
+    // modal keeps one container per page. The output UI is mounted by exactly one node.
+    const singleHost = containers?.nodeType === 1;
+    const liveContainer = singleHost ? containers : containers?.live;
+    const resultsContainer = singleHost ? containers : containers?.results;
 
     if (!liveContainer || !resultsContainer) {
         throw new Error(
@@ -766,8 +770,12 @@ export function mountOutputUI(
       </aside>
     `;
 
-    liveContainer.replaceChildren(liveRoot);
-    resultsContainer.replaceChildren(resultsRoot);
+    if (singleHost) {
+        containers.replaceChildren(liveRoot, resultsRoot);
+    } else {
+        liveContainer.replaceChildren(liveRoot);
+        resultsContainer.replaceChildren(resultsRoot);
+    }
 
     const state = {
         page: "generation",
@@ -796,6 +804,9 @@ export function mountOutputUI(
         index: 0,
         playing: false,
     };
+
+    // With one host both parts are always visible; with the modal only the current page is.
+    const partVisible = (part) => singleHost || state.page === part;
 
     const liveImage =
         liveRoot.querySelector("[data-live-image]");
@@ -1102,7 +1113,7 @@ export function mountOutputUI(
 
                 if (
                     isCurrent
-                    && state.page === "live"
+                    && partVisible("live")
                 ) {
                     liveVideo.loop = true;
                     liveVideo.autoplay = true;
@@ -1904,7 +1915,7 @@ export function mountOutputUI(
                 page || "",
             );
 
-        if (state.page !== "live") {
+        if (!partVisible("live")) {
             if (
                 state.liveStage
                 === state.activeLiveStage
@@ -1917,7 +1928,7 @@ export function mountOutputUI(
             renderLive();
         }
 
-        if (state.page !== "results") {
+        if (!partVisible("results")) {
             stop();
         }
     };
@@ -2008,6 +2019,12 @@ export function mountOutputUI(
         liveRoot,
         resultsRoot,
         state,
+
+        host: singleHost ? containers : null,
+        parts: Array.isArray(options.parts) && options.parts.length
+            ? options.parts
+            : ["live", "results"],
+        singleHost,
 
         consumePreview,
         clear,

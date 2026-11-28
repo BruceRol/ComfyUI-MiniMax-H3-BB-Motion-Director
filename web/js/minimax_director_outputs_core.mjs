@@ -4,13 +4,12 @@ export const DIRECTOR_PUBLIC_OUTPUTS = Object.freeze([
     "fps",
 ]);
 
-const PUBLIC_OUTPUT_SET = new Set(DIRECTOR_PUBLIC_OUTPUTS);
-
-export function staleDirectorOutputIndices(outputs = []) {
+export function staleDirectorOutputIndices(outputs = [], publicOutputs = DIRECTOR_PUBLIC_OUTPUTS) {
+    const allowed = new Set(publicOutputs);
     const stale = [];
     for (let index = 0; index < outputs.length; index += 1) {
         const name = String(outputs[index]?.name || "");
-        if (!PUBLIC_OUTPUT_SET.has(name)) stale.push(index);
+        if (!allowed.has(name)) stale.push(index);
     }
     return stale.sort((a, b) => b - a);
 }

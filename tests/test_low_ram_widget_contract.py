@@ -27,8 +27,10 @@ def test_low_ram_is_wired_in_the_frontend_performance_group():
 
     # Label + section frame, and the runtime-fix label source.
     assert '"low_ram",' in sections.split("FIXED_LABEL_WIDGETS", 1)[1].split("]);", 1)[0]
-    perf_block = sections.split("const groups = [", 1)[1].split('"bd_grp_perf"', 1)[1].split("]", 1)[0]
-    assert '"low_ram",' in perf_block
+    classes = Path("web/js/minimax_director_classes.mjs").read_text(encoding="utf-8")
+    perf_block = classes.split("bd_grp_perf: Object.freeze([", 1)[1].split("]", 1)[0]
+    assert '"low_ram"' in perf_block
+    assert 'directorSectionsForNode(node)' in sections
     assert 'low_ram: "low_ram"' in runtime_fix
 
     for key in ("widget.lowRam", "widget.tooltip.lowRam"):
@@ -38,7 +40,11 @@ def test_low_ram_is_wired_in_the_frontend_performance_group():
 def test_experimental_group_widget_index_shifts_with_the_new_perf_widget():
     # Seeds are storyline content, so there is no seed widget at all: every group
     # header sits one index earlier than it did while the seed widget existed.
-    sampling = Path("web/js/minimax_sampling_ui.js").read_text(encoding="utf-8")
-    layout = sampling.split("DIRECTOR_GROUP_WIDGET_LAYOUT", 1)[1].split("]);", 1)[0]
+    # The per-kind layout table lives in the classes module; the sampling UI reads it
+    # through the resolver instead of keeping its own copy.
+    classes = Path("web/js/minimax_director_classes.mjs").read_text(encoding="utf-8")
+    layout = classes.split("DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND", 1)[1].split("});", 1)[0]
     for expected in ('[1, "Sampling settings"]', '[10, "Motion Context"]', '[16, "Advanced sampling"]', '[17, "Performance"]', '[20, "Experimental"]'):
         assert expected in layout
+    sampling = Path("web/js/minimax_sampling_ui.js").read_text(encoding="utf-8")
+    assert "directorGroupWidgetLayoutForNode(node)" in sampling

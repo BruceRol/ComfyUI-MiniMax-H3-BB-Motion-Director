@@ -11,6 +11,7 @@ const COPY = Object.freeze({
         bd_grp_motion: "Cross-Segment Continuity",
         mmx_postprocess_group: "Post Processing",
         bd_grp_perf: "Performance",
+        bd_grp_output: "Output",
     },
     samplingStates: {
         external: "External",

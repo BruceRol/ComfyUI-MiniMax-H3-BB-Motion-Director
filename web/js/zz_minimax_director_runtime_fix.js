@@ -6,10 +6,13 @@ import {
     resolveDirectorTaskKey,
 } from "./minimax_timeline_core.mjs?boot=timeline_core_v2";
 import {
+    isDirectorNodeDef,
+} from "./minimax_director_classes.mjs?boot=director_classes_v1";
+import {
     localizedWidgetLabel,
     samplingHeaderText,
     sectionTitle,
-} from "./minimax_director_sections_core.mjs?boot=director_sections_v5";
+} from "./minimax_director_sections_core.mjs?boot=director_sections_v6";
 import {
     generatedAudioContinuationShouldBeInteractive,
     restoreContinuityWidgetRenderer,
@@ -17,8 +20,6 @@ import {
 import {
     enforceStandaloneSplitPointVisibility,
 } from "./minimax_mixed_ui.mjs?boot=mixed_issue16_v3";
-
-const DIRECTOR_CLASS = "BB_MiniMaxH3MotionDirector";
 
 const LABEL_SOURCE_BY_WIDGET = Object.freeze({
     motion_context_enabled: "motion_context_enabled",
@@ -311,7 +312,7 @@ app.registerExtension({
     name: "BB_MiniMaxH3.MotionDirector.RuntimeContinuityFix",
 
     beforeRegisterNodeDef(nodeType, nodeData) {
-        if (nodeData?.name !== DIRECTOR_CLASS) return;
+        if (!isDirectorNodeDef(nodeType, nodeData)) return;
         wrapDirector(nodeType);
     },
 });

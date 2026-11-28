@@ -1,12 +1,16 @@
 import { app } from "../../scripts/app.js";
 import { getSamplingConnectionState } from "./minimax_sampling_ui.js";
 import {
+    DIRECTOR_SECTION_GROUP_MEMBERS,
+    directorSectionsForNode,
+    isDirectorNodeDef,
+} from "./minimax_director_classes.mjs?boot=director_classes_v1";
+import {
     localizedWidgetLabel,
     samplingHeaderText,
     sectionTitle,
-} from "./minimax_director_sections_core.mjs?boot=director_sections_v5";
+} from "./minimax_director_sections_core.mjs?boot=director_sections_v6";
 
-const DIRECTOR_CLASS = "BB_MiniMaxH3MotionDirector";
 const SYNC_MS = 250;
 const SECTION_GAP = 9;
 
@@ -134,22 +138,12 @@ function ensureGapBefore(node, headerName, gapName) {
 function syncLocalizedLabels(node, samplingState) {
     let changed = false;
 
-    changed = setHeaderLabel(
-        widgetByName(node, "bd_grp_sample"),
-        samplingHeaderText(samplingState),
-    ) || changed;
-    changed = setHeaderLabel(
-        widgetByName(node, "bd_grp_motion"),
-        sectionTitle("bd_grp_motion"),
-    ) || changed;
-    changed = setHeaderLabel(
-        widgetByName(node, "mmx_postprocess_group"),
-        sectionTitle("mmx_postprocess_group"),
-    ) || changed;
-    changed = setHeaderLabel(
-        widgetByName(node, "bd_grp_perf"),
-        sectionTitle("bd_grp_perf"),
-    ) || changed;
+    for (const section of directorSectionsForNode(node)) {
+        const label = section === "bd_grp_sample"
+            ? samplingHeaderText(samplingState)
+            : sectionTitle(section);
+        changed = setHeaderLabel(widgetByName(node, section), label) || changed;
+    }
 
     for (const name of FIXED_LABEL_WIDGETS) {
         changed = setWidgetLabel(
@@ -221,29 +215,9 @@ function roundedRect(ctx, x, y, width, height, radius) {
 function drawDirectorSectionFrames(node, ctx) {
     if (!ctx || node?.flags?.collapsed) return;
 
-    const groups = [
-        ["bd_grp_sample"],
-        [
-            "bd_grp_motion",
-            "motion_context_enabled",
-            "context_length",
-            "source_overlap_frames",
-            "audio_context_enabled",
-            "color_reanchor_enabled",
-            "pin_renorm_enabled",
-            "mmx_pin_renorm_proxy",
-        ],
-        [
-            "mmx_postprocess_group",
-            "mmx_global_refine_proxy",
-            "mmx_global_refine_summary",
-        ],
-        [
-            "bd_grp_perf",
-            "clear_vram_between_segments",
-            "low_ram",
-        ],
-    ];
+    const groups = directorSectionsForNode(node)
+        .map((section) => DIRECTOR_SECTION_GROUP_MEMBERS[section])
+        .filter((names) => names?.length);
 
     const width = Math.max(1, Number(node?.size?.[0]) || 320);
     ctx.save();
@@ -354,7 +328,7 @@ app.registerExtension({
     name: "BB_MiniMaxH3.MotionDirector.MainSections",
 
     beforeRegisterNodeDef(nodeType, nodeData) {
-        if (nodeData?.name !== DIRECTOR_CLASS) return;
+        if (!isDirectorNodeDef(nodeType, nodeData)) return;
         wrapDirector(nodeType);
     },
 });

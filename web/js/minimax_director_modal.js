@@ -88,7 +88,7 @@ function ensureStyles() {
 export function createDirectorModal({
     launcherHost,
     translate,
-    hasInternalDialog,
+    hasInternalDialog, pages = DIRECTOR_PAGES,
     onOpen,
     onClose,
     onResize,
@@ -134,7 +134,7 @@ export function createDirectorModal({
     previousButton.className = "mmx-director-page-arrow";
     previousButton.dataset.a = "page-previous";
     previousButton.textContent = "◀";
-    const pageTabs = DIRECTOR_PAGES.map((page) => {
+    const pageTabs = pages.map((page) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "mmx-director-page-tab";
@@ -147,6 +147,7 @@ export function createDirectorModal({
     nextButton.dataset.a = "page-next";
     nextButton.textContent = "▶";
     navigation.append(previousButton, ...pageTabs, nextButton);
+    navigation.hidden = pages.length < 2;
 
     const closeButton = document.createElement("button");
     closeButton.type = "button";
@@ -156,7 +157,7 @@ export function createDirectorModal({
 
     const pageStack = document.createElement("div");
     pageStack.className = "mmx-director-page-stack";
-    const pages = Object.fromEntries(DIRECTOR_PAGES.map((page, index) => {
+    const pageElements = Object.fromEntries(pages.map((page, index) => {
         const element = document.createElement("div");
         element.className = `mmx-director-page-content mmx-director-page-${page}`;
         element.dataset.page = page;
@@ -164,7 +165,7 @@ export function createDirectorModal({
         pageStack.appendChild(element);
         return [page, element];
     }));
-    const content = pages.generation;
+    const content = pageElements[pages[0]];
 
     const overlayLayer = document.createElement("div");
     overlayLayer.className = "mmx-director-overlay-layer";
@@ -181,7 +182,7 @@ export function createDirectorModal({
     let destroyed = false;
     let restoreFocusEl = null;
     let resizeRaf = null;
-    let currentPage = "generation";
+    let currentPage = pages[0];
 
     const refreshStrings = () => {
         openButton.textContent = translate("toolbar.openDirector");
@@ -218,7 +219,7 @@ export function createDirectorModal({
         overlay,
         shell,
         content,
-        pages,
+        pages: pageElements,
         pageTabs,
         previousButton,
         nextButton,
@@ -229,10 +230,10 @@ export function createDirectorModal({
         get currentPage() { return currentPage; },
         refreshStrings,
         setPage(page) {
-            if (!DIRECTOR_PAGES.includes(page)) return false;
+            if (!pages.includes(page)) return false;
             currentPage = page;
-            for (const name of DIRECTOR_PAGES) {
-                pages[name].hidden = name !== page;
+            for (const name of pages) {
+                pageElements[name].hidden = name !== page;
             }
             pageTabs.forEach((button) => {
                 const active = button.dataset.page === page;
@@ -245,8 +246,8 @@ export function createDirectorModal({
             return true;
         },
         cyclePage(direction = 1) {
-            const index = DIRECTOR_PAGES.indexOf(currentPage);
-            return api.setPage(DIRECTOR_PAGES[(index + direction + DIRECTOR_PAGES.length) % DIRECTOR_PAGES.length]);
+            const index = pages.indexOf(currentPage);
+            return api.setPage(pages[(index + direction + pages.length) % pages.length]);
         },
         open() {
             if (destroyed || isOpen) return false;

@@ -5,9 +5,12 @@ import {
     refinePassOptions,
     reportResizeMaxHeight,
     staleDirectorOutputIndices,
-} from "./minimax_director_outputs_core.mjs?boot=director_outputs_v3";
+} from "./minimax_director_outputs_core.mjs?boot=director_outputs_v4";
+import {
+    directorPublicOutputsForNode,
+    isDirectorNodeDef,
+} from "./minimax_director_classes.mjs?boot=director_classes_v1";
 
-const DIRECTOR_CLASS = "BB_MiniMaxH3MotionDirector";
 const REPORT_STYLE_ID = "mmx-director-report-tools";
 const reportEnhancements = new Map();
 const resultEnhancements = new Map();
@@ -16,7 +19,10 @@ let reportMutationObserver = null;
 let eventListenersStarted = false;
 
 function stripStaleDirectorOutputs(node) {
-    const stale = staleDirectorOutputIndices(node?.outputs || []);
+    const stale = staleDirectorOutputIndices(
+        node?.outputs || [],
+        directorPublicOutputsForNode(node),
+    );
     if (!stale.length) return false;
 
     for (const index of stale) {
@@ -532,7 +538,7 @@ app.registerExtension({
     },
 
     beforeRegisterNodeDef(nodeType, nodeData) {
-        if (nodeData?.name !== DIRECTOR_CLASS) return;
+        if (!isDirectorNodeDef(nodeType, nodeData)) return;
 
         const onNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {
