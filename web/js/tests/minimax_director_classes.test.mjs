@@ -3,11 +3,17 @@ import fs from "node:fs";
 
 const {
     DIRECTOR_CLASSES,
+    DIRECTOR_NODE_KINDS,
     DIRECTOR_PAGES_BY_KIND,
     DIRECTOR_OUTPUT_PARTS_BY_KIND,
     DIRECTOR_SECTION_IDS_BY_KIND,
     DIRECTOR_PUBLIC_OUTPUTS_BY_KIND,
     DIRECTOR_SECTION_GROUP_MEMBERS,
+    DIRECTOR_HIDDEN_WIDGETS_BY_KIND,
+    DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND,
+    DIRECTOR_LAUNCHER_BY_KIND,
+    DIRECTOR_INLINE_UI_BY_KIND,
+    DIRECTOR_STORYLINE_WIDGET_BY_KIND,
     directorNodeKind,
     directorPagesForNode,
     directorOutputPartsForNode,
@@ -30,29 +36,35 @@ const {
     previewUiEntryForNode,
     allDirectorUiEntries,
     clearDirectorUiRegistry,
-} = await import("../minimax_director_classes.mjs?boot=director_classes_v3");
+} = await import("../minimax_director_classes.mjs?boot=director_classes_v4");
 
 // --- kind detection ---------------------------------------------------------
 
-assert.equal(directorNodeKind({ type: DIRECTOR_CLASSES.combined }), "combined");
 assert.equal(directorNodeKind({ comfyClass: DIRECTOR_CLASSES.editor }), "editor");
 assert.equal(directorNodeKind(DIRECTOR_CLASSES.renderer), "renderer");
 assert.equal(directorNodeKind({ nodeData: { name: DIRECTOR_CLASSES.preview } }), "preview");
+// The legacy single node is gone: its class string no longer resolves to a kind.
+assert.equal(directorNodeKind("BB_MiniMaxH3MotionDirector"), null);
 assert.equal(directorNodeKind("SomeOtherNode"), null);
+assert.deepEqual([...DIRECTOR_NODE_KINDS], ["editor", "renderer", "postprocess", "preview"]);
 
 // --- per-kind ownership ---------------------------------------------------
 
-// The combined node is the current single node: every table must match what the
-// frontend does today, so behaviour is unchanged while the node files are not split.
-assert.deepEqual(DIRECTOR_PAGES_BY_KIND.combined, ["generation", "postprocess", "live"]);
-assert.deepEqual(DIRECTOR_OUTPUT_PARTS_BY_KIND.combined, ["live", "results"]);
-assert.deepEqual(DIRECTOR_SECTION_IDS_BY_KIND.combined, [
-    "bd_grp_sample",
-    "bd_grp_motion",
-    "mmx_postprocess_group",
-    "bd_grp_perf",
-]);
-assert.deepEqual(DIRECTOR_PUBLIC_OUTPUTS_BY_KIND.combined, ["images", "audio", "fps"]);
+// Every per-kind table is keyed by the four split kinds only: the legacy combined kind
+// has no entry anywhere.
+for (const table of [
+    DIRECTOR_PAGES_BY_KIND,
+    DIRECTOR_OUTPUT_PARTS_BY_KIND,
+    DIRECTOR_SECTION_IDS_BY_KIND,
+    DIRECTOR_PUBLIC_OUTPUTS_BY_KIND,
+    DIRECTOR_HIDDEN_WIDGETS_BY_KIND,
+    DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND,
+    DIRECTOR_LAUNCHER_BY_KIND,
+    DIRECTOR_INLINE_UI_BY_KIND,
+    DIRECTOR_STORYLINE_WIDGET_BY_KIND,
+]) {
+    assert.ok(!("combined" in table), "no table may keep a combined-kind entry");
+}
 
 // The Editor shows only its Generation page and keeps its storyline output.
 const editor = { id: "10", type: DIRECTOR_CLASSES.editor };
@@ -82,15 +94,8 @@ for (const [section, members] of Object.entries(DIRECTOR_SECTION_GROUP_MEMBERS))
     assert.equal(members[0], section, `${section} member list must start with its header`);
 }
 
-// Persisted group-header positions stay valid for the combined node (the widget order
-// the tests assert), and the Renderer's entries match its own widget order.
-assert.deepEqual(directorGroupWidgetLayoutForNode({ type: DIRECTOR_CLASSES.combined }), [
-    [1, "Sampling settings"],
-    [10, "Motion Context"],
-    [16, "Advanced sampling"],
-    [17, "Performance"],
-    [20, "Experimental"],
-]);
+// Persisted group-header positions: only the Renderer has group headers, so the panel
+// kinds (Editor, Postprocess, Preview) resolve to an empty layout.
 assert.deepEqual(directorGroupWidgetLayoutForNode(editor), []);
 assert.deepEqual(directorGroupWidgetLayoutForNode(renderer), [
     [1, "Rendering"],
@@ -142,7 +147,6 @@ assert.equal(editorNodeForNode(postprocess, graph), editor);
 // Only the Editor has a modal page, so only it shows a button; the Postprocess and Preview
 // nodes render their panel inside the node instead.
 assert.equal(storylineWidgetNameForNode(editor), "storyline");
-assert.equal(storylineWidgetNameForNode({ type: DIRECTOR_CLASSES.combined }), "timeline_data");
 assert.deepEqual(hiddenWidgetsForNode(editor), ["storyline", "task_type", "total_frames"]);
 assert.deepEqual(hiddenWidgetsForNode(renderer), []);
 // The Postprocess node's model-name combos duplicate the panel selects, so they stay hidden.
@@ -233,7 +237,7 @@ const importers = [
 for (const path of importers) {
     const source = fs.readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
     assert.ok(
-        source.includes("minimax_director_classes.mjs?boot=director_classes_v3"),
+        source.includes("minimax_director_classes.mjs?boot=director_classes_v4"),
         `${path} must import the classes module with the shared cache key`,
     );
     assert.ok(

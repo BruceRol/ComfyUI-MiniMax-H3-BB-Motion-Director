@@ -114,7 +114,7 @@ def test_preview_panel_is_one_root_with_one_tab_bar():
     # The settings widgets are hidden in the node body because the panel card shows them.
     classes = _read("web/js/minimax_director_classes.mjs")
     assert '"enabled",\n        "preview_frames",\n        "preview_fps",\n        "max_resolution",\n        "jpeg_quality",\n        "preview_every",' in classes
-    assert 'combined: Object.freeze(["generation", "postprocess", "live"]),' in classes
+    assert 'editor: Object.freeze(["generation"]),' in classes
 
     outputs = _read("web/js/minimax_director_outputs.js")
     assert "root.closest(\".mmx-output\") || root" in outputs

@@ -1,7 +1,6 @@
 from pathlib import Path
 
 CLASS_NAMES = {
-    "combined": "BB_MiniMaxH3MotionDirector",
     "editor": "BB_MiniMaxH3MotionDirectorEditor",
     "renderer": "BB_MiniMaxH3MotionDirectorRenderer",
     "postprocess": "BB_MiniMaxH3MotionDirectorPostprocess",

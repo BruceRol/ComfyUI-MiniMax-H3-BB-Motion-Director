@@ -202,6 +202,7 @@ export function migrateColorReanchorWidgetValues(serializedNode, currentWidgets 
 export function resolveContinuityUiState({
     taskKey,
     segmentCount,
+    segmentCountKnown = true,
     motionContextEnabled,
     sourceBridgeValue,
     audioMode,
@@ -209,7 +210,10 @@ export function resolveContinuityUiState({
 } = {}) {
     const task = String(taskKey || "").trim().toLowerCase();
     const segments = Math.max(0, Math.trunc(Number(segmentCount) || 0));
-    const multiSegment = segments > 1;
+    // A Renderer has no segment list at UI time: the count is only known when the
+    // storyline JSON is executed. Its continuity controls are therefore always available,
+    // and the backend applies them only when the run really has more than one segment.
+    const multiSegment = segmentCountKnown ? segments > 1 : true;
     const bridgeTask = BRIDGE_TASKS.has(task);
     const motionTask = MOTION_CONTEXT_TASKS.has(task);
     const mixedTask = task === "mixed";
@@ -225,7 +229,7 @@ export function resolveContinuityUiState({
         : null;
 
     let mode = "unsupported";
-    if (!multiSegment) mode = "single";
+    if (segmentCountKnown && segments <= 1) mode = "single";
     else if (mixedTask) mode = "mixed";
     else if (motionTask) mode = "motion_context_task";
     else if (bridgeTask) mode = "video_strategy";
@@ -247,11 +251,15 @@ export function resolveContinuityUiState({
     return {
         taskKey: task,
         segmentCount: segments,
+        segmentCountKnown,
         multiSegment,
         mode,
         videoStrategy,
         sourceBridgeValue: normalizedBridge,
-        showSingleSegmentMessage: mode === "single",
+        showSingleSegmentMessage: segmentCountKnown && mode === "single",
+        // The source bridge is normally replaced by the visual continuity selector, which
+        // needs a known task. Without one (the Renderer) the plain widget is the only UI.
+        showSourceBridge: !segmentCountKnown,
         showMotionContext: generatedMotionUi || mixedMotionUi,
         showContextFrames,
         showAudioContinuation,

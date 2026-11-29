@@ -22,7 +22,7 @@ def test_there_is_no_base_seed_anywhere_in_the_contract():
     # Only segments carry a seed; the plan builders no longer resolve a base seed.
     for path in (
         "nodes/director_common.py",
-        "nodes/director.py",
+        "nodes/director_renderer.py",
         "director/plan.py",
         "director/mixed_plan.py",
         "director/gen_timeline.py",
@@ -192,7 +192,7 @@ def test_no_frontend_file_still_labels_a_seed_widget():
 def test_boot_keys_match_the_modules_changed_by_the_seed_contract():
     timeline = _read("web/js/minimax_timeline.js")
     assert 'minimax_i18n.js?boot=i18n_en_v6' in timeline
-    assert 'minimax_timeline.js?boot=director_ui_recovery_v17' in _read("web/js/minimax_prompt_enhancer.js")
+    assert 'minimax_timeline.js?boot=director_ui_recovery_v20' in _read("web/js/minimax_prompt_enhancer.js")
 
     for path in (
         "web/js/minimax_prompt_mentions.js",

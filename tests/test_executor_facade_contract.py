@@ -34,17 +34,10 @@ def test_facade_does_not_declare_unused_canvas_arguments():
     assert "width" not in signature
     assert "height" not in signature
 
-    # The node still passes width/height to the plan builder; the executor call must not.
-    node = Path("nodes/director.py").read_text(encoding="utf-8")
-    call = node.split("execute_director_plan_core(", 1)[1].split("\n        )", 1)[0]
-    assert "width=width," not in call
-    assert "height=height," not in call
-    assert "dirname_prefix=dirname_prefix," in call
-
 
 def test_renderer_executor_call_matches_the_same_contract():
-    # The split Renderer must forward exactly what the combined node does: no canvas
-    # arguments, and the refine trio comes from the Postprocess payload.
+    # The Renderer is the only node calling the facade: no canvas arguments, and the
+    # refine trio comes from the Postprocess payload.
     renderer = Path("nodes/director_renderer.py").read_text(encoding="utf-8")
     call = renderer.split("execute_director_plan_core(", 1)[1].split("\n        )", 1)[0]
     assert "width=width," not in call

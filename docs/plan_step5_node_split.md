@@ -301,8 +301,8 @@ Decision for the live path: **no video container at all**.
 - The six settings widgets are hidden in the node body (`DIRECTOR_HIDDEN_WIDGETS_BY_KIND.preview`)
   because the panel card is the only visible source for them; the card still writes through to the
   widgets, which stay authoritative for execution.
-- The combined node no longer has a Results page: the panel is mounted in its Live Preview page and
-  the tab bar inside the panel selects the section.
+- The panel is mounted in the Preview node's own DOM widget and the tab bar inside the panel selects the
+  section; there is no separate Results page for any kind.
 - `minimax_director_outputs.js` reads the active tab from the panel root (`[data-tab].active`), and
   the results section keeps the class `mmx-results-output` so its refine-result select still attaches.
 
@@ -341,6 +341,40 @@ Approved to drop. Removal scope:
 No longer needed on the Renderer. The group header and the `DIRECTOR_GROUP_WIDGET_LAYOUT` entry disappear;
 `cfg` stays as a Renderer input and now sits in the **Rendering** group.
 
+### 6.4 Legacy combined node (`nodes/director.py`) — done
+
+The single node is gone: the four split nodes are the only node contracts. Removal scope:
+- `nodes/director.py` deleted; `__init__.py` import and both mapping entries removed. The legacy alias
+  `ComfyMiniMaxH3MotionDirector` is not registered.
+- `nodes/director_common.py`: `timeline_required_inputs()` and `director_output_inputs()` were only used by the
+  combined node, so they are removed (`storyline_input()` / `editor_storyline_ui_inputs()` and
+  `renderer_output_inputs()` replace them).
+- `web/js/minimax_director_classes.mjs`: the `combined` kind and every `combined` entry in
+  `DIRECTOR_CLASSES`, `DIRECTOR_PAGES_BY_KIND`, `DIRECTOR_OUTPUT_PARTS_BY_KIND`, `DIRECTOR_LAUNCHER_BY_KIND`,
+  `DIRECTOR_INLINE_UI_BY_KIND`, `DIRECTOR_STORYLINE_WIDGET_BY_KIND`, `DIRECTOR_HIDDEN_WIDGETS_BY_KIND`,
+  `DIRECTOR_SECTION_IDS_BY_KIND`, `DIRECTOR_PUBLIC_OUTPUTS_BY_KIND` and
+  `DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND`. The resolvers that fell back to the combined entries now fall back to
+  the editor entries, and `editorNodeForNode` no longer treats a combined node as its own owner.
+- `zz_minimax_director_runtime_fix.js` reads the storyline widget through
+  `storylineWidgetNameForNode(node)` instead of the hardcoded legacy name `timeline_data`, and
+  `minimax_timeline.js` reports the widget change with the same resolver.
+- `installDirectorContinuityUi` no longer requires `pin_renorm_enabled` / `bd_grp_experimental`: the Renderer has
+  neither, so the proxy is created only when the widget exists.
+- The continuity UI no longer depends on a segment count the node cannot know. `resolveContinuityUiState` takes
+  `segmentCountKnown`: the Renderer has no segment list while editing, so `refreshDirectorContinuityUi` passes
+  `false` when there is no live Editor instance and every continuity control stays visible and usable
+  (`showSourceBridge` is the new flag, since the plain source widget is the only UI without a known task).
+  The run still applies the values only when the storyline really has more than one segment
+  (`director/segment_continuity.py`, `segment_count < 2` returns off).
+- Tests: `tests/test_split_node_contracts.py` (CLASS_NAMES), `tests/test_live_preview_delivery.py` (Editor pages),
+  `tests/test_low_ram_widget_contract.py`, `tests/test_executor_facade_contract.py`,
+  `tests/test_storyline_seed_contract.py` (path list), `web/js/tests/minimax_director_classes.test.mjs`
+  (no table may keep a combined entry, the legacy class string resolves to no kind,
+  `DIRECTOR_NODE_KINDS` is the four split kinds), `web/js/tests/minimax_continuity_state.test.mjs` (new: the
+  known-count rule and the unknown-count rule).
+- Boot keys bumped in the same change: `director_classes_v4`, `director_ui_recovery_v20`,
+  `minimax_continuity_ui.mjs` `director_ui_v6`.
+
 ---
 
 ## 7. Frontend constants to update
@@ -365,11 +399,12 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
 
 ## 8. Tests to update in the same change
 
-- `tests/test_low_ram_widget_contract.py` — reads `nodes/director.py` (`low_ram=low_ram,`), `PERF_WIDGET_ORDER`,
-  `FIXED_LABEL_WIDGETS`, the `const groups = [` block, `low_ram: "low_ram"` in the runtime fix, and the exact
-  `DIRECTOR_GROUP_WIDGET_LAYOUT` indices. Path and indices both change.
-- `tests/test_executor_facade_contract.py` — reads `nodes/director.py` and asserts `dirname_prefix=dirname_prefix,`
-  inside the executor call. Path change.
+- `tests/test_low_ram_widget_contract.py` — reads `nodes/director_common.py` (`low_ram=low_ram,`),
+  `PERF_WIDGET_ORDER`, `FIXED_LABEL_WIDGETS`, the `const groups = [` block, `low_ram: "low_ram"` in the runtime
+  fix, and the exact `DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND` indices. Retargeted to the Renderer: the combined
+  node's indices are gone with the node.
+- `tests/test_executor_facade_contract.py` — asserts `dirname_prefix=dirname_prefix,` inside the Renderer's
+  executor call; the combined-node read is gone.
 - `tests/test_postprocess_boot_token_v12.py` + `web/js/tests/minimax_postprocess_bootstrap_v12.test.mjs` — assert
   `?boot=postprocess_output_v12` in `minimax_timeline.js` (bumped with the inline-panel change).
 - Tokens bumped in the 5c change: `director_classes_v3`, `director_sections_v7`, `postprocess_output_v12`,
@@ -427,7 +462,7 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
 - [x] `DIRECTOR_PUBLIC_OUTPUTS` updated so the Editor's `storyline` output is not stripped.
 - [x] `clearAllDirectorRunStatus()` retargeted to `allDirectorUiEntries()`.
 - [x] Run status / report ownership: the output UI is one indivisible unit owned by exactly one node
-      (the combined node, or the linked Preview node). The Editor keeps the run *state* and reaches the
+      (the linked Preview node). The Editor keeps the run *state* and reaches the
       elements through the registry, so there is never a second competing instance.
 - [x] Seed buttons: "Change seeds" (all) + per-segment "Change seed" — done in 5a.
 - [x] `control_after_generate` removed, and with it the whole `seed` widget (5a); the layout indices
@@ -454,8 +489,7 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
       launcher (`DIRECTOR_LAUNCHER_BY_KIND`), the Postprocess and Preview panels are inline
       (`DIRECTOR_INLINE_UI_BY_KIND`).
 - [x] `DIRECTOR_HIDDEN_WIDGETS_BY_KIND.renderer` is empty: the split Renderer has no hidden widget, every
-      input it takes is a visible widget or a connection. The legacy settings widgets stay hidden only for
-      the combined kind.
+      input it takes is a visible widget or a connection.
 - [x] The Editor never writes a widget it does not own: `syncFrameRateUI` and the mixed-mode FPS handler write
       `frameRateWidget` only when the kind is not `editor` (the Editor reads the linked Renderer).
 - [x] `buildDOM()` used a bare `node` (only the constructor has it as a parameter), which threw
@@ -500,14 +534,28 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
 - [ ] `README.md` + `docs/USER_GUIDE.md` wording (node split, no Results part, per-segment seeds).
 - [ ] Preview display verified in ComfyUI.
 
+### 5f — Legacy combined node
+
+- [x] `nodes/director.py` deleted, and `__init__.py` no longer imports or registers it (full scope in §6.4).
+- [x] Every `combined` entry and every combined-kind resolver fallback removed from
+      `web/js/minimax_director_classes.mjs`; the resolvers fall back to the editor entries.
+- [x] `installDirectorContinuityUi` tolerates a node without `pin_renorm_enabled` / `bd_grp_experimental`.
+- [x] The legacy storyline widget name is no longer hardcoded: the runtime fix and the timeline use
+      `storylineWidgetNameForNode(node)`.
+- [x] The continuity controls are not gated by a segment count the Renderer cannot know:
+      `resolveContinuityUiState(..., segmentCountKnown)` and the new `showSourceBridge` flag.
+- [x] Tests updated in the same change; boot keys `director_classes_v4`, `director_ui_recovery_v20`,
+      `director_ui_v6` (`minimax_continuity_ui.mjs`).
+- [ ] Needs a manual ComfyUI run: old saved workflows referencing the combined node no longer resolve.
+
 ---
 
 ## 10. Open questions
 
 1. **Run status + report panel owner**: resolved — the output UI (live preview + results + report + run
-   status + run select bar) is one indivisible unit owned by the node that mounts it: the combined node,
-   or the linked Preview node. If no Preview node is connected the combined node / Editor keeps it, so the
-   report still reaches the console.
+   status + run select bar) is one indivisible unit owned by the node that mounts it, the linked Preview node.
+   With the combined node gone there is no second possible owner; the Editor keeps the run *state* and reaches
+   the elements through the registry, and the report still reaches the console.
 2. **Editor stage aspect** once Resolution moves to the Renderer: read the linked Renderer's widgets, or show
    a fixed placeholder?
 3. **`color_reanchor_enabled`** stays in the Continuity group on the Renderer — confirm.
@@ -529,5 +577,6 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
 | 2026-11-27 | 5a seed model simplified: no Editor `seed` widget and no `global.seed`; only `segments[].seed`, plus the Editor default seed (UI state) and the Global panel head control | Done, uncommitted — needs a manual ComfyUI run |
 | 2026-11-28 | 5b UI ownership: `minimax_director_classes.mjs` (kinds, per-kind tables, graph resolvers, node_id UI registry), per-node modal pages, single-container output UI, kind-aware sections/outputs/layout, event routing, editor run-status getters, boot keys bumped, new JS contract test | Done, uncommitted — needs a manual ComfyUI run |
 | — | 5c Node files | Not started |
+| 2026-11-29 | 5f Legacy combined node removed (`nodes/director.py`, its registration, every `combined` entry and fallback, the hardcoded `timeline_data` widget name); the continuity facade tolerates a node without `pin_renorm_enabled`; the Renderer's continuity controls no longer depend on a segment count the UI cannot know; 7 tests updated; boot keys `director_classes_v4` / `director_ui_recovery_v20` / `director_ui_v6` | Done, uncommitted — needs a manual ComfyUI run |
 | — | 5d Removals | Not started |
 | — | 5e Frontend/docs/tests | Not started |

@@ -7,7 +7,8 @@ import {
 } from "./minimax_timeline_core.mjs?boot=timeline_core_v2";
 import {
     isDirectorNodeDef,
-} from "./minimax_director_classes.mjs?boot=director_classes_v3";
+    storylineWidgetNameForNode,
+} from "./minimax_director_classes.mjs?boot=director_classes_v4";
 import {
     localizedWidgetLabel,
     samplingHeaderText,
@@ -84,7 +85,7 @@ function currentTaskKey(node) {
 function currentTimeline(node) {
     const live = node?._minimaxEditor?.timeline;
     if (live && typeof live === "object") return live;
-    return parseDirectorTimeline(widgetByName(node, "timeline_data")?.value);
+    return parseDirectorTimeline(widgetByName(node, storylineWidgetNameForNode(node))?.value);
 }
 
 function syncGeneratedAudioContinuation(node) {

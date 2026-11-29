@@ -59,15 +59,12 @@ else:
 
     install_audio_drive_support()
 
-    from .nodes.director import BB_MiniMaxH3MotionDirector  # noqa: E402
     from .nodes.director_editor import BB_MiniMaxH3MotionDirectorEditor  # noqa: E402
     from .nodes.director_postprocess import BB_MiniMaxH3MotionDirectorPostprocess  # noqa: E402
     from .nodes.director_preview import BB_MiniMaxH3MotionDirectorPreview  # noqa: E402
     from .nodes.director_renderer import BB_MiniMaxH3MotionDirectorRenderer  # noqa: E402
 
     NODE_CLASS_MAPPINGS = {
-        # The combined node stays registered until the split is verified in ComfyUI.
-        "BB_MiniMaxH3MotionDirector": BB_MiniMaxH3MotionDirector,
         "BB_MiniMaxH3MotionDirectorEditor": BB_MiniMaxH3MotionDirectorEditor,
         "BB_MiniMaxH3MotionDirectorRenderer": BB_MiniMaxH3MotionDirectorRenderer,
         "BB_MiniMaxH3MotionDirectorPostprocess": BB_MiniMaxH3MotionDirectorPostprocess,
@@ -75,7 +72,6 @@ else:
     }
 
     NODE_DISPLAY_NAME_MAPPINGS = {
-        "BB_MiniMaxH3MotionDirector": "BB MiniMax H3 Motion Director",
         "BB_MiniMaxH3MotionDirectorEditor": "BB MiniMax H3 Motion Director Editor",
         "BB_MiniMaxH3MotionDirectorRenderer": "BB MiniMax H3 Motion Director Renderer",
         "BB_MiniMaxH3MotionDirectorPostprocess": "BB MiniMax H3 Motion Director Postprocess",

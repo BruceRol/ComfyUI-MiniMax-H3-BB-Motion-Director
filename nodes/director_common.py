@@ -30,47 +30,6 @@ def random_seed_value() -> int:
     return random.SystemRandom().randrange(2**48)
 
 
-def timeline_required_inputs() -> dict:
-    """Timeline + prompt widgets shared by Director nodes."""
-    combo_options, combo_meta = task_type_combo_options()
-    return {
-        "task_type": (combo_options, combo_meta),
-        "global_prompt": (
-            "STRING",
-            {
-                "default": "",
-                "multiline": True,
-                "tooltip": "Synced from in-node UI (global mode).",
-            },
-        ),
-        "bd_grp_sample": ("BDGROUP", {"default": "Sampling settings"}),
-        "cfg": (
-            "FLOAT",
-            {"default": 1.0, "min": 0.0, "max": 30.0, "step": 0.01, "tooltip": "CFG for KSampler."},
-        ),
-        "frame_rate": (
-            "FLOAT",
-            {"default": 24.0, "min": 1.0, "max": 240.0, "step": 0.01, "tooltip": "Timeline / output FPS (H3 trained at 24)."},
-        ),
-        "width": ("INT", {"default": 864, "min": 32, "max": 8192, "step": 32}),
-        "height": ("INT", {"default": 480, "min": 32, "max": 8192, "step": 32}),
-        "ref_max_size": ("INT", {"default": 864, "min": 32, "max": 8192, "step": 32}),
-        "total_frames": (
-            "INT",
-            {
-                "default": 124,
-                "min": 5,
-                "max": 100000,
-                "tooltip": "Timeline total frames (fl2v = sum of shots). Per-shot generation still capped near 512.",
-            },
-        ),
-        "timeline_data": (
-            "STRING",
-            {"default": "", "multiline": True, "tooltip": "Internal — video, segments, refs (populated by UI)."},
-        ),
-    }
-
-
 def director_perf_inputs() -> dict:
     """Performance widgets shared by Director nodes."""
     return {
@@ -92,37 +51,6 @@ def director_perf_inputs() -> dict:
                     "exported chunk in RAM until the merge. Motion Context behaviour is "
                     "identical in both modes and no cache files are written."
                 ),
-            },
-        ),
-    }
-
-
-def director_output_inputs() -> dict:
-    """Per-clip h264 MP4 output widgets shared by Director nodes."""
-    return {
-        "bd_grp_output": ("BDGROUP", {"default": "Output"}),
-        "dirname_prefix": (
-            "STRING",
-            {
-                "default": "MiniMaxH3_BB",
-                "multiline": False,
-                "tooltip": "Output subdirectory (under the ComfyUI output folder). Each clip is written as clip-XXX.mp4, numbered from 1 to match the editor.",
-            },
-        ),
-        "pix_fmt": (
-            ["yuv420p", "yuv422p", "yuv444p"],
-            {
-                "default": "yuv420p",
-                "tooltip": "h264 pixel format. yuv420p has the best compatibility.",
-            },
-        ),
-        "crf": (
-            "INT",
-            {
-                "default": 23,
-                "min": 0,
-                "max": 51,
-                "tooltip": "h264 quality (CRF). Lower is higher quality and larger files.",
             },
         ),
     }

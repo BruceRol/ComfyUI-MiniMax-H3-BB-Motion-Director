@@ -1,7 +1,7 @@
 // Seeds are storyline content: the Editor writes them into the JSON, so there is no
 // per-run seed-control widget (control_after_generate) on the node.
 
-import { directorGroupWidgetLayoutForNode, isDirectorNode } from "./minimax_director_classes.mjs?boot=director_classes_v3";
+import { directorGroupWidgetLayoutForNode, isDirectorNode } from "./minimax_director_classes.mjs?boot=director_classes_v4";
 
 function hasLink(input) {
     return input?.link !== null && input?.link !== undefined;

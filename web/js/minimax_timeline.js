@@ -34,7 +34,7 @@ import {
     rendererNodeForNode,
     storylineWidgetNameForNode,
     unregisterDirectorUi,
-} from "./minimax_director_classes.mjs?boot=director_classes_v3";
+} from "./minimax_director_classes.mjs?boot=director_classes_v4";
 import {
     CUSTOM_ASPECT_RATIO,
     DEFAULT_ASPECT_RATIO,
@@ -151,7 +151,7 @@ import {
     setWidgetVisibility,
     syncDisabledWidgetState,
     toggleBooleanWidgetValue,
-} from "./minimax_continuity_ui.mjs?boot=director_ui_v5";
+} from "./minimax_continuity_ui.mjs?boot=director_ui_v6";
 import {
     applyI18nDom,
     aspectDisplayLabel,
@@ -1093,12 +1093,12 @@ function installDirectorContinuityUi(node) {
     const color = node.widgets?.find((w) => w.name === "color_reanchor_enabled");
     const pin = node.widgets?.find((w) => w.name === "pin_renorm_enabled");
     const experimental = node.widgets?.find((w) => w.name === "bd_grp_experimental");
-    if (!source || !audio || !motion || !context || !color || !pin) return;
-    const pinProxy = ensurePinRenormProxy(node, pin);
+    if (!source || !audio || !motion || !context || !color) return;
+    const pinProxy = pin ? ensurePinRenormProxy(node, pin) : null;
     node._mmxContinuityUiInstalled = true;
 
     source.value = normalizeSourceBridgeValue(source.value);
-    for (const widget of [source, audio, motion, context, color, pin]) {
+    for (const widget of [source, audio, motion, context, color, pin].filter(Boolean)) {
         setWidgetVisibility(widget, true);
         captureContinuityRenderer(widget);
     }
@@ -1130,12 +1130,16 @@ function refreshDirectorContinuityUi(node, editor = node?._minimaxEditor) {
     const taskKey = editor?.getTaskKey?.() || resolveTaskKey(
         node.widgets?.find((w) => w.name === "task_type")?.value,
     );
-    const segmentCount = editor?.getRunnableSegmentCount?.()
+    const knownSegments = editor?.getRunnableSegmentCount?.()
         ?? editor?.timeline?.segments?.length
-        ?? 1;
+        ?? null;
     const state = resolveContinuityUiState({
         taskKey,
-        segmentCount,
+        segmentCount: knownSegments ?? 1,
+        // Only the Editor knows the segment count while editing. A Renderer on its own has
+        // no segment list until the storyline JSON is executed, so its controls are never
+        // hidden by a count the UI cannot know.
+        segmentCountKnown: knownSegments !== null,
         motionContextEnabled: motion?.value,
         contextFrames: context?.value,
         sourceBridgeValue: source?.value,
@@ -1156,8 +1160,8 @@ function refreshDirectorContinuityUi(node, editor = node?._minimaxEditor) {
     restoreContinuityRenderer(source);
     restoreContinuityRenderer(audio);
     restoreContinuityRenderer(color);
-    const showPinProxy = segmentCount >= 2;
-    setWidgetVisibility(source, false);
+    const showPinProxy = state.multiSegment;
+    setWidgetVisibility(source, state.showSourceBridge);
     setWidgetVisibility(pin, false);
     setWidgetVisibility(pinProxy, showPinProxy);
     setWidgetVisibility(experimental, false);
@@ -1223,41 +1227,45 @@ function refreshDirectorContinuityUi(node, editor = node?._minimaxEditor) {
 
     context.label = t("widget.contextLength");
     setWidgetTooltip(context, t("widget.tooltip.contextLength"), node);
-    pinProxy.type = "custom";
-    pinProxy.label = t("widget.pinRenormEnabled");
-    setWidgetTooltip(
-        pinProxy,
-        state.pinRenormControlEnabled
-            ? t("widget.tooltip.pinRenormEnabled")
-            : t("widget.tooltip.pinRenormUnavailable"),
-        node,
-    );
-    pinProxy.draw = function (ctx, drawNode, width, y) {
-        this._mmxPinRenormFacadeBounds = drawContinuityToggle(
-            ctx,
-            width,
-            y,
-            t("widget.pinRenormEnabled"),
-            !!pin.value,
-            !!drawNode._mmxContinuityUiState?.pinRenormControlEnabled,
+    // The Latent Scale Lock proxy only exists while the node has the backend widget.
+    // The Renderer has neither, so the whole facade block is skipped for it.
+    if (pinProxy) {
+        pinProxy.type = "custom";
+        pinProxy.label = t("widget.pinRenormEnabled");
+        setWidgetTooltip(
+            pinProxy,
+            state.pinRenormControlEnabled
+                ? t("widget.tooltip.pinRenormEnabled")
+                : t("widget.tooltip.pinRenormUnavailable"),
+            node,
         );
-    };
-    pinProxy.mouse = function (event, pos, mouseNode) {
-        if (event.type !== "pointerdown" && event.type !== "mousedown") return false;
-        if (!pointInBounds(pos, this._mmxPinRenormFacadeBounds)) return false;
-        event.preventDefault?.();
-        return togglePinRenormFromContinuityFacade(mouseNode, event, pos);
-    };
-    pinProxy.onClick = function ({ e, node: clickNode, canvas }) {
-        togglePinRenormFromContinuityFacade(
-            clickNode,
-            e,
-            canvas?.graph_mouse || [0, 0],
-        );
-    };
-    installContinuityPointerClick(pinProxy, (event, pos, clickNode) => {
-        togglePinRenormFromContinuityFacade(clickNode, event, pos);
-    });
+        pinProxy.draw = function (ctx, drawNode, width, y) {
+            this._mmxPinRenormFacadeBounds = drawContinuityToggle(
+                ctx,
+                width,
+                y,
+                t("widget.pinRenormEnabled"),
+                !!pin.value,
+                !!drawNode._mmxContinuityUiState?.pinRenormControlEnabled,
+            );
+        };
+        pinProxy.mouse = function (event, pos, mouseNode) {
+            if (event.type !== "pointerdown" && event.type !== "mousedown") return false;
+            if (!pointInBounds(pos, this._mmxPinRenormFacadeBounds)) return false;
+            event.preventDefault?.();
+            return togglePinRenormFromContinuityFacade(mouseNode, event, pos);
+        };
+        pinProxy.onClick = function ({ e, node: clickNode, canvas }) {
+            togglePinRenormFromContinuityFacade(
+                clickNode,
+                e,
+                canvas?.graph_mouse || [0, 0],
+            );
+        };
+        installContinuityPointerClick(pinProxy, (event, pos, clickNode) => {
+            togglePinRenormFromContinuityFacade(clickNode, event, pos);
+        });
+    }
     color.label = t("widget.colorReanchorEnabled");
     setWidgetTooltip(color, t("widget.tooltip.colorReanchorEnabled"), node);
 
@@ -2361,7 +2369,7 @@ class MiniMaxH3MotionDirectorEditor {
         this._lastRunProgressDetail = null;
         this._lastRunErrorMessage = null;
         // Set by a node that hosts the whole output UI in its own DOM widget (the
-        // Preview node). The combined node keeps one container per modal page.
+        // Preview node, the only kind that mounts the panel).
         this.outputHost = null;
         this._modalEl = null;
         this._modalKeyHandler = null;
@@ -2582,7 +2590,9 @@ class MiniMaxH3MotionDirectorEditor {
         this._writeTimelineWidget();
         const newValue = String(this.timelineWidget?.value || "");
         if (newValue !== oldValue) {
-            this.node?.onWidgetChanged?.("timeline_data", newValue, oldValue, this.timelineWidget);
+            this.node?.onWidgetChanged?.(
+                storylineWidgetNameForNode(this.node), newValue, oldValue, this.timelineWidget,
+            );
             (app.graph ?? app.canvas?.graph)?.change?.();
         }
         this.renderImageBatchGroups?.();
