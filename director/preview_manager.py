@@ -32,80 +32,20 @@ def _encode_jpeg(frame: Image.Image, quality: int) -> tuple[str, str]:
     frame.save(buffer, "JPEG", quality=int(quality))
     return base64.b64encode(buffer.getvalue()).decode("ascii"), "image/jpeg"
 
-
-def _encode_nvenc_fragmented_mp4(frames: list[Image.Image], fps: int) -> tuple[str, str]:
-    """Try hardware fragmented MP4. Any error is handled by the caller."""
-    import av
-    import numpy as np
-
-    buffer = io.BytesIO()
-    container = av.open(
-        buffer,
-        mode="w",
-        format="mp4",
-        options={"movflags": "frag_keyframe+empty_moov+default_base_moof"},
-    )
-    stream = container.add_stream("h264_nvenc", rate=max(1, int(fps)))
-    stream.width = frames[0].width
-    stream.height = frames[0].height
-    stream.pix_fmt = "yuv420p"
-    for image in frames:
-        frame = av.VideoFrame.from_ndarray(np.asarray(image.convert("RGB")), format="rgb24")
-        for packet in stream.encode(frame):
-            container.mux(packet)
-    for packet in stream.encode():
-        container.mux(packet)
-    container.close()
-    return base64.b64encode(buffer.getvalue()).decode("ascii"), "video/mp4"
-
-
-def _encode_animated_webp(frames: list[Image.Image], fps: int, quality: int) -> tuple[str, str]:
-    buffer = io.BytesIO()
-    duration = max(1, round(1000 / max(1, int(fps))))
-    frames[0].save(
-        buffer,
-        "WEBP",
-        save_all=True,
-        append_images=frames[1:],
-        duration=duration,
-        loop=0,
-        quality=int(quality),
-        method=3,
-    )
-    return base64.b64encode(buffer.getvalue()).decode("ascii"), "image/webp"
-
-
 def encode_preview_job(job: PreviewJob, config: dict[str, Any]) -> dict[str, Any] | None:
     frames = list(job.frames)
     if not frames:
         return None
     quality = int(config.get("jpeg_quality") or 80)
     fps = int(config.get("preview_fps") or 12)
-    if len(frames) == 1:
-        encoded, media_type = _encode_jpeg(frames[0], quality)
-    else:
-        try:
-            encoded, media_type = _encode_nvenc_fragmented_mp4(frames, fps)
-        except Exception as exc:
-            log.debug("NVENC preview unavailable; using animated WebP: %s", exc)
-            try:
-                encoded, media_type = _encode_animated_webp(
-                    frames,
-                    fps,
-                    quality,
-                )
-            except Exception as webp_exc:
-                log.warning(
-                    "Animated WebP preview unavailable; using JPEG fallback: %s",
-                    webp_exc,
-                )
-                encoded, media_type = _encode_jpeg(
-                    frames[0],
-                    quality,
-                )
+    # One JPEG per decoded frame. A video container is not used: a media element can
+    # refuse a stream it cannot demux, while an <img> always renders, so the animation
+    # depends on nothing but the payload arriving.
+    encoded = [_encode_jpeg(frame, quality)[0] for frame in frames]
     return {
-        "image_b64": encoded,
-        "media_type": media_type,
+        "image_b64": encoded[0],
+        "frames": encoded,
+        "media_type": "image/jpeg",
         "width": frames[0].width,
         "height": frames[0].height,
         "fps": fps,
@@ -134,8 +74,33 @@ class DirectorPreviewManager:
         self.dropped = 0
         self.failed = 0
         self._closed = False
+        self._warned = False
+        self._started_logged = False
+        self._sent_logged = False
         self._thread = threading.Thread(target=self._work, name=f"mmx-preview-{node_id}", daemon=True)
         self._thread.start()
+        self._log_once(
+            "_started_logged",
+            logging.INFO,
+            f"started for node {self.node_id} | enabled={bool(self.config.get('enabled', True))}"
+            f" | every={self.config.get('preview_every', 1)} | frames={self.config.get('preview_frames', 8)}",
+        )
+
+    def _log_once(self, flag: str, level: int, reason: str) -> None:
+        # A side-channel failure looks like "nothing shows" to the user, so the first start and
+        # the first failure are reported; the rest stay quiet to keep the terminal readable.
+        if getattr(self, flag):
+            return
+        setattr(self, flag, True)
+        log.log(level, "Director live preview: %s", reason)
+
+    def _warn_once(self, reason: str) -> None:
+        # A side-channel failure looks like "nothing shows" to the user, so the first one is
+        # reported; the rest stay quiet to keep the terminal readable.
+        if self._warned:
+            return
+        self._warned = True
+        log.warning("Director live preview: %s (node %s)", reason, self.node_id)
 
     def submit(
         self,
@@ -162,6 +127,7 @@ class DirectorPreviewManager:
                 latent_shapes=latent_shapes,
             )
             if not frames:
+                self._warn_once("decoder produced no frames")
                 return False
             # Only small CPU/PIL frames enter the async encoder queue.  Never
             # detach/clone the full sampler latent: H3 AV latents are large and
@@ -202,10 +168,17 @@ class DirectorPreviewManager:
                     total_steps=job.total_steps,
                     stage=job.stage,
                     media_type=payload.get("media_type", "image/jpeg"),
+                    frames=payload.get("frames") or [],
+                )
+                self._log_once(
+                    "_sent_logged",
+                    logging.INFO,
+                    f"first payload sent to node {self.node_id}"
+                    f" ({payload.get('media_type', 'image/jpeg')}, {len(payload['image_b64'])} bytes)",
                 )
             except Exception as exc:
                 self.failed += 1
-                log.debug("Preview encoder failure ignored: %s", exc)
+                self._warn_once(f"encode or send failed: {exc}")
             finally:
                 self.queue.task_done()
 

@@ -196,6 +196,101 @@ Current breakage — diagnosis checklist (not yet investigated):
 5. The live container only exists inside the modal, so nothing shows when the modal is closed — this is the
    most likely cause and is fixed by moving the display to the Preview node itself.
 
+Investigated after the event-routing fix: the run status, the report and the refine results reach the Preview
+node, so the event path and the node id are correct; only the per-step live path stays empty. Changes made:
+- `director/core_sampling.py`: `_StepPreviewHook` — the OUTER_SAMPLE wrapper and the plain sampler callback now
+  share one entry point with a `wrapper_used` flag. A ComfyUI build that installs the wrapper but never calls it
+  still delivers the step through the callback, and a step is never sent twice.
+- First-failure logging: `preview_manager._warn_once` and the preview send in `director/progress.py` report at
+  warning level, so a run that shows nothing says where it stopped (no decoded frames, encode/send error).
+- `web/js/minimax_output_ui.mjs`: `.mmx-output [hidden] { display:none }`. The viewer hides the media element
+  with the `hidden` attribute, which the earlier `display:block` rule overrode. Boot token `live_results_v6`.
+  This only fixes the placeholder swap; it does not explain a live part that never receives anything.
+
+Ruled out by inspection and by test:
+- TAE present (`taeh3.safetensors`, 24-ch) and the decode path ran, so `submit` passed its gates.
+- A pyav fragmented MP4 (`frag_keyframe+empty_moov+default_base_moof`) embedded as a `data:` URL plays in
+  Chromium, so the live media is not a playback problem.
+- `minimax_director_outputs.js` ignores `live` events (`if (detail.mmx_refine_replay || detail.live) return`),
+  so the second listener does not swallow them.
+- In single-host mode `partVisible` is always true, so the live card is mounted in the panel.
+
+Diagnostic added for the next run (one line per run, both halves):
+- Terminal: `Director live preview: started for node <id> | enabled=… | every=…` at manager creation, and
+  `Director live preview: first payload sent to node <id> (media_type, bytes)` after the first send. If the
+  first line appears without the second, the encoder produced nothing; if both appear, the send side is fine.
+- Browser console: `[BB Director] live preview event { node_id, live, media_type, ui }` on the first event.
+  `ui: "none"` means the event arrived but no display UI was registered for that node id.
+- The live source line is also a signal: `Generation · LIVE` means an event was consumed, `—` means none arrived.
+
+Checked separately (payload bytes vs display logic):
+- The payload the user pasted is not corrupt: it decodes with pyav to 8 frames at 864x480, and its box layout
+  (`ftyp` / empty `moov` + `moof` + `mdat` + `mfra`) is field-for-field identical to the playable repro
+  `tmp/nvenc_test/nvenc.mp4` — same `tfhd`/`tfdt`/`trun` flags, same empty `stts`/`stsc`/`stsz`/`stco`, same
+  `trex`. The only difference found is the avcC `level_idc` (22 vs 30), which is still within spec for 864x480
+  at 24 fps, so it is not a proven fault.
+- The display step is correct: `tmp/jsdom-probe/display_probe.mjs` mounts the real `mountOutputUI` with a live
+  payload and reports single host, both roots visible, video not hidden, `src` set to the data URL, source line
+  `Generation · LIVE`. So `consumePreview` → `renderLive` works; what cannot be checked here is whether the
+  browser used for ComfyUI decodes that specific payload (`tmp/pasted/pasted.html` is the page for that test).
+- Frontend hardening for the next run (`web/js/minimax_output_ui.mjs`, boot token `live_results_v7`): `play()`
+  is no longer chained blindly (it can return undefined outside a browser), and the live video now reports what
+  happened — an `error` listener, a `loadeddata` listener, and a 5 s `armLiveDecodeWatch()` timeout for a `src`
+  that never produces data. Both write the placeholder text (`live_decode_failed`, `live_no_data`) instead of
+  leaving the card blank, and log once to the browser console.
+
+Run 2 evidence (node 54): the payload reaches the browser (`ui: "found"`, `media_type: video/mp4`), the
+element receives the full 775 KB src, but `readyState` stays 0 — no `loadeddata`, no `error`. The same bytes
+play as a `data:` URL in a standalone page in the same browser, so the refusal is the ComfyUI page itself,
+not the payload. Two causes fit "src set, no data, no error": the page content policy refusing `data:`
+media, or the element not being attached to the document. Changes for the next run:
+- The live media is now put on the element as a **blob URL** (`mediaUrl()` → `URL.createObjectURL`, revoked
+  when the payload is replaced and in `destroy()`), which a `media-src` content policy does not block and
+  which keeps the payload out of the src string. The encoder sends plain base64, so `mediaUrl()` builds the blob
+  from it directly; a value that is already a `data:` URL (the frozen snapshot) is unpacked first.
+- The no-data report now includes `networkState` and `isConnected`, which separate the two causes:
+  `networkState: 3` (no source) = refused by policy, `connected: false` = the element is not in the document.
+- Quick check in the ComfyUI page console, without running a workflow:
+  `const el = document.querySelector("[data-live-video]"); console.log(el?.isConnected, el?.readyState, el?.networkState, el?.src?.slice(0, 40), document.querySelector("meta[http-equiv='Content-Security-Policy']")?.content)`
+
+Run 3 evidence (same node, page console): one live video element, attached, `readyState 0`, `networkState 2`
+(`NETWORK_IDLE`: the load ran and finished), `error: null`, `src` empty because `clear()` removed it when the run
+ended. Firefox's own media documentation shows that a fragmented MP4 file whose `moov` holds no samples is read
+through `MoofParser`, so the format is not refused by Firefox either. A load that finishes with no data and no
+`error` event is not a demuxer answer: the element that received the payload is not the element that was queried,
+or the page refused the `data:` source without firing an event.
+
+Changes made while diagnosing the blank live card (run 3):
+- The encoder added `poster_b64` (the first frame as JPEG) to every video payload and the failure paths showed it
+  through the `<img>` element, so a step stayed visible even when the stream did not. **Superseded** by the frame
+  decision below: the whole payload is JPEG frames now, so there is no stream to fail and no poster to fall back to.
+- `renderLive` reports a live element that is not in the document (a re-mounted DOM widget panel), and the last
+  payload is kept on the node (`_minimaxLastPreview`) and replayed onto a freshly mounted panel. Still in place.
+- `director/preview_manager.py` wrote a standard MP4 (`_encode_nvenc_mp4`, no `movflags`), i.e. a track a plain file
+  demuxer can read rather than an MSE-only fragmented stream. **Superseded**: the encoder no longer writes any video
+  container, so the box layout is no longer part of the live path.
+- `mediaUrl()` builds a blob URL, which a media-src content policy does not block and which keeps the payload out of
+  the element src string; a value that is already a `data:` URL (the frozen snapshot) is unpacked first. Still in
+  place, and now the only way the live frames reach the `<img>`.
+
+Run 4 evidence (same node): the live card **shows the poster image**, so the payload arrives and the image path
+renders; only the media element still produces nothing (`readyState 0`, `networkState 2`, no `error`). The image
+path is therefore the reliable one, and the media element is the only failing part of the live card.
+
+Decision for the live path: **no video container at all**.
+- `director/preview_manager.py` sends one JPEG per decoded frame (`payload["frames"]`, `media_type` `image/jpeg`);
+  `_encode_nvenc_mp4` and `_encode_animated_webp` are gone, `image_b64` stays the first frame.
+- `web/js/minimax_output_ui.mjs` animates the live card by moving the `<img>` src through the frame URLs on a
+  timer at the payload fps (`armLiveAnimation`), the same mechanism the results part already uses for its frame
+  list. The live card has no media element, so there is no demuxer step that can fail quietly; the frame URLs are
+  blob URLs revoked when the payload is replaced and in `destroy()`.
+- The info line reports the frame count (`864×480 · 24 fps · 8 frames · Step 1/20`).
+- The panel CSS no longer styles a live media element (`.mmx-live-viewer video` is gone); the results part keeps its
+  own video rule, and `.mmx-output [hidden]` still wins over the display rule.
+- Probe (`tmp/jsdom-probe/animation_probe.mjs`): a 4-frame payload at 24 fps advances `liveImage.src` on each tick
+  (frame 0 → 1 → 2 → 3), and `destroy()` stops the timer, clears the src and revokes the frame URLs.
+- Boot token `live_results_v9`.
+
 ---
 
 ## 6. Removals
@@ -263,8 +358,11 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
 - `tests/test_postprocess_boot_token_v12.py` + `web/js/tests/minimax_postprocess_bootstrap_v12.test.mjs` — assert
   `?boot=postprocess_output_v12` in `minimax_timeline.js` (bumped with the inline-panel change).
 - Tokens bumped in the 5c change: `director_classes_v3`, `director_sections_v7`, `postprocess_output_v12`,
-  `live_results_v5`, `director_modal_v3`, `i18n_en_v6` (new `toolbar.openDirectorEditor` key),
-  `director_ui_recovery_v16`. `web/js/tests/minimax_director_classes.test.mjs` asserts the per-kind hidden
+  `live_results_v5` (then `live_results_v6` for the `[hidden]` rule, then `live_results_v7` for the live
+   decode feedback, then `live_results_v8` for the poster fallback and the re-mount replay, then `live_results_v9`
+   for the JPEG-frame live card), `director_modal_v3`, `i18n_en_v6` (new `toolbar.openDirectorEditor` key),
+  `director_ui_recovery_v17`, `continuity_runtime_fix_v6`. `web/js/tests/minimax_director_classes.test.mjs`
+  asserts the per-kind hidden
   widgets (Editor three, Renderer none, Postprocess the config plus the two model-name combos) and the
   Renderer group layout.
 - `tests/test_h3_latent_model_scan_ui_contract.py` — reads `minimax_postprocess_ui.mjs`.
@@ -272,6 +370,10 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
 - `web/js/tests/minimax_director_module_load.test.mjs`, `minimax_mixed_mode_inputs.test.mjs`,
   `minimax_mixed_browser.test.mjs` need `jsdom` (currently 3 fail — baseline, not regressions). The other 12
   standalone JS tests pass.
+- `tests/test_live_preview_delivery.py` (new, untracked) — source-contract tests for the live path: the sampler hook
+  entry point, the one-time warnings, the JPEG frame payload, the animation timer, the blob URLs, the boot token,
+  and the re-mounted panel replay. It asserts exact strings in `director/preview_manager.py`, `director/progress.py`,
+  `web/js/minimax_output_ui.mjs` and `web/js/minimax_timeline.js`, so a change to any of them must update this file.
 - Python tests cannot fully run here (`torch` missing): `4 failed, 55 passed, 11 errors`, and all 4 failures +
   11 errors are the torch-only baseline.
 
@@ -355,6 +457,11 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
       read-out); the Renderer-owned selects and inputs are removed from it, so every `bindEvents` handler for a
       removed control is guarded (`outMode`, `outLong`, `outW`, `outH`, `fpsInput`, `outMaxFrames`,
       `outExportMode` can be null on an Editor).
+- [x] Run events are routed to the panel that owns them, not to an editor instance: `displayUiForEntry(entry)`
+      resolves the entry's own inline panel (the Preview node has no editor), and `runStatusOwnerForEntry(entry)`
+      resolves the wording through the linked Editor (`editorNodeForNode`), because the run-status text needs a
+      timeline. Without an editor the card is written from the event detail. `clearAllDirectorRunStatus` and
+      `zz_minimax_director_runtime_fix.js` (`syncOutputUi`) use the same resolution.
 - [ ] Open item: the Editor's audio mode and segment-continuity controls write `timeline.output.*`, which
       `stripStorylineOutputFields()` removes from the storyline JSON, so they currently reach nothing. They must
       either write through the link to the linked Renderer's widgets or the Renderer must read them from the JSON.

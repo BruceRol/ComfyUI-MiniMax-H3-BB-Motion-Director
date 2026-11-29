@@ -215,7 +215,7 @@ def report_director_segment_preview(
         if srv:
             srv.send_sync("minimax_motion_director_preview", payload, srv.client_id)
     except Exception as exc:
-        log.debug("Director preview send skipped: %s", exc)
+        log.warning("Director preview send skipped: %s", exc)
 
 
 def report_director_report(node_id: str | None, report: str) -> None:

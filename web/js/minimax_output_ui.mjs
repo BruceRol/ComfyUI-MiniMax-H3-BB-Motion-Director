@@ -142,12 +142,17 @@ function ensureStyles() {
 
 .mmx-result-viewer img,
 .mmx-result-viewer video,
-.mmx-live-viewer img,
-.mmx-live-viewer video{
+.mmx-live-viewer img{
     display:block;
     max-width:100%;
     max-height:100%;
     object-fit:contain
+}
+
+/* The viewer switches between the media element and the placeholder with the hidden
+   attribute, so it has to win over the display rule above. */
+.mmx-output [hidden]{
+    display:none
 }
 
 .mmx-result-empty,
@@ -471,13 +476,6 @@ export function mountOutputUI(
             hidden
             alt="Director live preview"
           >
-
-          <video
-            data-live-video
-            hidden
-            playsinline
-            muted
-          ></video>
 
           <div
             class="mmx-live-empty"
@@ -845,9 +843,6 @@ export function mountOutputUI(
     const liveImage =
         liveRoot.querySelector("[data-live-image]");
 
-    const liveVideo =
-        liveRoot.querySelector("[data-live-video]");
-
     const liveEmpty =
         liveRoot.querySelector(".mmx-live-empty");
 
@@ -862,6 +857,123 @@ export function mountOutputUI(
 
     const pipelineStatus =
         liveRoot.querySelector("[data-pipeline-status]");
+
+    // The live card animates the JPEG frames the encoder sends. An <img> renders whatever the
+    // payload contains, so there is no demuxer step that can fail without saying so.
+    let liveFrameTimer = null;
+    let liveFrameIndex = 0;
+    let liveFrameUrls = [];
+    const createdMediaUrls = new Set();
+
+    const revokeMediaUrl = (url) => {
+        if (createdMediaUrls.has(url)) {
+            URL.revokeObjectURL(url);
+            createdMediaUrls.delete(url);
+        }
+    };
+
+    // A data: URL can be refused by the page content policy, while a blob URL is not, and it
+    // keeps the payload out of the element src string. The encoder sends plain base64, and a
+    // value may already be a data: URL (the frozen snapshot), so the base64 part is taken out
+    // of it before the payload becomes a blob.
+    const mediaUrl = (b64, mediaType) => {
+        if (!b64) return "";
+
+        if (b64.startsWith("blob:")) return b64;
+
+        let raw = b64;
+        let type = mediaType;
+
+        if (b64.startsWith("data:")) {
+            const comma = b64.indexOf(",");
+
+            if (comma < 0) return b64;
+
+            type = b64.slice(5, comma).split(";")[0] || mediaType;
+            raw = b64.slice(comma + 1);
+        }
+
+        try {
+            const binary = atob(raw);
+            const bytes = new Uint8Array(binary.length);
+
+            for (let i = 0; i < binary.length; i += 1) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+
+            const url = URL.createObjectURL(
+                new Blob([bytes], { type }),
+            );
+
+            createdMediaUrls.add(url);
+            return url;
+        } catch {
+            return dataUrl(b64, mediaType);
+        }
+    };
+
+    const clearLiveFrameTimer = () => {
+        if (liveFrameTimer) {
+            clearTimeout(liveFrameTimer);
+            liveFrameTimer = null;
+        }
+    };
+
+    const clearLiveFrameUrls = () => {
+        for (const url of liveFrameUrls) {
+            revokeMediaUrl(url);
+        }
+
+        liveFrameUrls = [];
+        liveFrameIndex = 0;
+    };
+
+    // The animation is the timer on the img src, so a payload with several frames always
+    // animates, and a payload with one frame simply shows it.
+    const armLiveAnimation = () => {
+        clearLiveFrameTimer();
+
+        if (liveFrameUrls.length < 2) return;
+
+        const fps =
+            Number(
+                state.liveByStage[state.liveStage]?.fps
+                || 12,
+            );
+
+        const delay = Math.max(
+            40,
+            Math.round(1000 / (fps > 0 ? fps : 12)),
+        );
+
+        const tick = () => {
+            liveFrameTimer = null;
+
+            if (
+                !partVisible("live")
+                || state.liveStage !== state.activeLiveStage
+                || liveFrameUrls.length < 2
+            ) {
+                return;
+            }
+
+            liveFrameIndex =
+                (liveFrameIndex + 1) % liveFrameUrls.length;
+
+            liveImage.src =
+                liveFrameUrls[liveFrameIndex];
+
+            liveFrameTimer = setTimeout(
+                tick,
+                delay,
+            );
+        };
+
+        liveFrameTimer = setTimeout(
+            tick,
+            delay,
+        );
+    };
 
     const image =
         resultsRoot.querySelector("[data-result-image]");
@@ -975,13 +1087,10 @@ export function mountOutputUI(
     const stopLiveMedia = ({
         clear = false,
     } = {}) => {
-        liveVideo.pause();
-        liveVideo.loop = false;
-        liveVideo.autoplay = false;
+        clearLiveFrameTimer();
 
         if (clear) {
-            liveVideo.removeAttribute("src");
-            liveVideo.load();
+            clearLiveFrameUrls();
 
             liveImage.removeAttribute("src");
         }
@@ -1000,14 +1109,6 @@ export function mountOutputUI(
         let height = 0;
 
         if (
-            !liveVideo.hidden
-            && liveVideo.videoWidth
-            && liveVideo.videoHeight
-        ) {
-            source = liveVideo;
-            width = liveVideo.videoWidth;
-            height = liveVideo.videoHeight;
-        } else if (
             !liveImage.hidden
             && liveImage.complete
             && liveImage.naturalWidth
@@ -1107,7 +1208,6 @@ export function mountOutputUI(
             state.liveFrozen[key];
 
         liveImage.hidden = true;
-        liveVideo.hidden = true;
         liveEmpty.hidden = false;
 
         if (
@@ -1122,61 +1222,33 @@ export function mountOutputUI(
                 item.media_type
                 || "image/jpeg";
 
-            const isVideo =
-                mediaType.startsWith("video/")
-                && item.image_b64;
-
-            if (isVideo) {
-                const src =
-                    dataUrl(
+            const frames =
+                Array.isArray(item.frames)
+                && item.frames.length
+                    ? item.frames
+                    : [
                         item.image_b64,
-                        mediaType,
-                    );
+                    ];
 
-                liveVideo.hidden = false;
+            clearLiveFrameUrls();
+
+            liveFrameUrls = frames
+                .map((frame) => mediaUrl(frame, mediaType))
+                .filter(Boolean);
+
+            if (liveFrameUrls.length) {
+                liveImage.src =
+                    liveFrameUrls[0];
+
+                liveImage.hidden = false;
                 liveEmpty.hidden = true;
-
-                liveVideo.controls = false;
-                liveVideo.muted = true;
-                liveVideo.playsInline = true;
-
-                if (liveVideo.src !== src) {
-                    liveVideo.src = src;
-                    liveVideo.load();
-                }
 
                 if (
                     isCurrent
                     && partVisible("live")
                 ) {
-                    liveVideo.loop = true;
-                    liveVideo.autoplay = true;
-
-                    liveVideo.currentTime = 0;
-
-                    liveVideo
-                        .play()
-                        .catch(() => {});
-                } else {
-                    liveVideo.loop = false;
-                    liveVideo.autoplay = false;
-                    liveVideo.pause();
-
-                    try {
-                        liveVideo.currentTime = 0;
-                    } catch {
-                        // Ignore metadata timing race.
-                    }
+                    armLiveAnimation();
                 }
-            } else if (item.image_b64) {
-                liveImage.src =
-                    dataUrl(
-                        item.image_b64,
-                        mediaType,
-                    );
-
-                liveImage.hidden = false;
-                liveEmpty.hidden = true;
             }
         }
 
@@ -1199,6 +1271,11 @@ export function mountOutputUI(
             liveInfo.textContent =
                 `${item.width || "—"}×${item.height || "—"}`
                 + ` · ${Number(item.fps || 12)} fps`
+                + `${
+                    liveFrameUrls.length > 1
+                        ? ` · ${liveFrameUrls.length} ${tx("frames")}`
+                        : ""
+                }`
                 + `${
                     item.step
                         ? ` · ${tx("step")} ${item.step}/${item.total_steps || "?"}`
@@ -1723,6 +1800,7 @@ export function mountOutputUI(
                 detail.image_b64
                 || detail.imageB64
                 || "",
+
         };
 
         if (detail.live) {
@@ -2112,6 +2190,13 @@ export function mountOutputUI(
 
             playback.destroy();
             unsubscribe();
+
+            for (const url of createdMediaUrls) {
+                URL.revokeObjectURL(url);
+            }
+
+            clearLiveFrameUrls();
+            createdMediaUrls.clear();
         },
     };
 }

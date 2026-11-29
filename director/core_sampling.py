@@ -20,12 +20,39 @@ PhaseCallback = Callable[[str, float], None]
 StepPreviewCallback = Callable[[int, int, Any, Any], None]
 
 
-class _DirectorPreviewOuterSample:
-    """Observe packed sampler x0 together with ComfyUI's authoritative shapes."""
+class _StepPreviewHook:
+    """Single preview entry point shared by the OUTER_SAMPLE wrapper and the callback.
+
+    Not every ComfyUI build routes sample_custom through OUTER_SAMPLE, so the wrapper can be
+    installed and still never run, which leaves the plain sampler callback as the only path.
+    The hook records which path actually delivered a step, so a step is never sent twice.
+    """
 
     def __init__(self, callback: StepPreviewCallback, every: int):
         self.callback = callback
         self.every = max(1, int(every))
+        self.wrapper_used = False
+
+    def _due(self, step: int, total_steps: int) -> bool:
+        return int(step) % self.every == 0 or int(step) >= max(0, int(total_steps) - 1)
+
+    def from_wrapper(self, step: int, total_steps: int, x0: Any, latent_shapes: Any) -> None:
+        self.wrapper_used = True
+        if self._due(step, total_steps):
+            self.callback(int(step), int(total_steps), x0, latent_shapes)
+
+    def from_callback(self, step: int, total_steps: int, x0: Any, latent_shapes: Any = None) -> None:
+        if self.wrapper_used:
+            return
+        if self._due(step, total_steps):
+            self.callback(int(step), int(total_steps), x0, latent_shapes)
+
+
+class _DirectorPreviewOuterSample:
+    """Observe packed sampler x0 together with ComfyUI's authoritative shapes."""
+
+    def __init__(self, hook: _StepPreviewHook):
+        self.hook = hook
 
     def __call__(
         self,
@@ -44,10 +71,9 @@ class _DirectorPreviewOuterSample:
 
         def observed(step, x0, x, total_steps):
             try:
-                if step % self.every == 0 or step >= max(0, int(total_steps) - 1):
-                    # x0 is observation-only.  Never rebind, reshape in-place, or
-                    # mutate it: ComfyUI reuses this packed tensor downstream.
-                    self.callback(int(step), int(total_steps), x0, latent_shapes)
+                # x0 is observation-only.  Never rebind, reshape in-place, or
+                # mutate it: ComfyUI reuses this packed tensor downstream.
+                self.hook.from_wrapper(step, total_steps, x0, latent_shapes)
             except Exception as exc:
                 log.warning("Director step preview skipped; sampling continues: %s", exc)
             if original_callback is not None:
@@ -66,9 +92,9 @@ class _DirectorPreviewOuterSample:
         )
 
 
-def _install_preview_outer_wrapper(model, callback, every: int):
-    if callback is None:
-        return model, False
+def _install_preview_outer_wrapper(model, hook: _StepPreviewHook | None):
+    if hook is None:
+        return model
     try:
         import comfy.patcher_extension
 
@@ -76,14 +102,16 @@ def _install_preview_outer_wrapper(model, callback, every: int):
         observed_model.add_wrapper_with_key(
             comfy.patcher_extension.WrappersMP.OUTER_SAMPLE,
             "minimax_motion_director_preview",
-            _DirectorPreviewOuterSample(callback, every),
+            _DirectorPreviewOuterSample(hook),
         )
-        return observed_model, True
+        return observed_model
     except Exception as exc:
         # Older ComfyUI can still use the callback fallback, but current packed
-        # H3 builds require OUTER_SAMPLE to expose latent_shapes.
+        # H3 builds require OUTER_SAMPLE to expose latent_shapes. The hook keeps both
+        # paths consistent, so a wrapper that is installed but never called is not a
+        # lost preview.
         log.warning("Director OUTER_SAMPLE preview hook unavailable; using callback fallback: %s", exc)
-        return model, False
+        return model
 
 
 def describe_external_sampler(sampler) -> str:
@@ -285,16 +313,14 @@ def sample_single_stage(
     noise_mask = latent.get("noise_mask", None)
 
     every = max(1, int(preview_every))
-    model_for_sampling, preview_wrapped = _install_preview_outer_wrapper(
-        model_for_sampling, on_step_preview, every
-    )
+    hook = _StepPreviewHook(on_step_preview, every) if on_step_preview is not None else None
+    model_for_sampling = _install_preview_outer_wrapper(model_for_sampling, hook)
 
     def callback(step, x0, x, total_steps):
         notify(phase_name, min(1.0, (int(step) + 1) / max(1, int(total_steps))))
-        if on_step_preview is not None and not preview_wrapped:
+        if hook is not None:
             try:
-                if step % every == 0 or step >= max(0, int(total_steps) - 1):
-                    on_step_preview(int(step), int(total_steps), x0, None)
+                hook.from_callback(step, total_steps, x0, None)
             except Exception as exc:
                 log.debug("Step preview callback skipped: %s", exc)
         # Intentionally do not install ComfyUI's latent preview callback here.
