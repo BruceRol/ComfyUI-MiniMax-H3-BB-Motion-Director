@@ -151,13 +151,13 @@ function syncLocalizedLabels(node) {
 function syncOutputUi(node) {
     // The Preview node owns the panel without an editor, so its inline UI is the target too.
     const outputUi = node?._minimaxEditor?.outputUi || node?._minimaxInlineUi;
-    if (!outputUi?.liveRoot) return false;
+    if (!outputUi?.root) return false;
     let changed = false;
 
     const syncGlobalRefineVisibleText = () => {
         const label = "Global Refine";
         let localChanged = false;
-        const tab = outputUi.liveRoot?.querySelector?.('[data-live-tab="global_refine"]');
+        const tab = outputUi.tabBar?.querySelector?.('[data-tab="global_refine"]');
         if (tab && tab.textContent !== label) {
             tab.textContent = label;
             localChanged = true;
@@ -205,7 +205,7 @@ function syncOutputUi(node) {
             if (String(detail?.phase || "") !== "rtx_deblur") {
                 return setPipelineStatus(detail);
             }
-            const target = outputUi.liveRoot?.querySelector?.("[data-pipeline-status]");
+            const target = outputUi.root?.querySelector?.("[data-pipeline-status]");
             if (!target) return setPipelineStatus(detail);
             const segmentWord = "Segment";
             const frameWord = "Frame";

@@ -78,7 +78,7 @@ def test_live_card_animates_the_frames_it_receives():
     assert 'if (b64.startsWith("data:")) {' in output
 
     timeline = _read("web/js/minimax_timeline.js")
-    assert "minimax_output_ui.mjs?boot=live_results_v9" in timeline
+    assert "minimax_output_ui.mjs?boot=live_results_v10" in timeline
 
 
 def test_remounted_panel_replays_the_last_payload():
@@ -87,3 +87,36 @@ def test_remounted_panel_replays_the_last_payload():
     timeline = _read("web/js/minimax_timeline.js")
     assert "entry.node._minimaxLastPreview = detail;" in timeline
     assert "if (node._minimaxLastPreview) ui?.consumePreview?.(node._minimaxLastPreview);" in timeline
+
+
+def test_preview_panel_is_one_root_with_one_tab_bar():
+    # The Preview node shows one panel: the settings card at the top, one tab bar with the four
+    # options, the section the selected tab belongs to, then the run status, the pipeline status
+    # and the report at the bottom.
+    output = _read("web/js/minimax_output_ui.mjs")
+    assert 'data-preview-settings-card' in output
+    assert 'data-output-tabs' in output
+    for tab in ("generation", "global_refine", "segment", "multi"):
+        assert f'data-tab="{tab}"' in output
+    assert 'data-live-section' in output
+    assert 'data-results-section' in output
+    assert 'const LIVE_TABS = ["generation", "global_refine"];' in output
+    assert 'const RESULT_TABS = ["segment", "multi"];' in output
+    # The two former tab groups are gone: one bar selects the section.
+    assert "data-live-tab" not in output
+    assert "data-result-tab" not in output
+    # The run status, the pipeline status and the report belong to the panel root, not to a part.
+    assert "root.querySelector(\n                '[data-r=\"run-status\"]'," in output
+    assert 'root.querySelector("[data-pipeline-status]")' in output
+    # The results section keeps the class the refine-result select attaches to.
+    assert 'class="mmx-output-section mmx-results-output"' in output
+
+    # The settings widgets are hidden in the node body because the panel card shows them.
+    classes = _read("web/js/minimax_director_classes.mjs")
+    assert '"enabled",\n        "preview_frames",\n        "preview_fps",\n        "max_resolution",\n        "jpeg_quality",\n        "preview_every",' in classes
+    assert 'combined: Object.freeze(["generation", "postprocess", "live"]),' in classes
+
+    outputs = _read("web/js/minimax_director_outputs.js")
+    assert "root.closest(\".mmx-output\") || root" in outputs
+    assert '[data-tab].active' in outputs
+    assert "data-result-tab" not in outputs

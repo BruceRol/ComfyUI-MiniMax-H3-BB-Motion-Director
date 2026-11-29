@@ -12,7 +12,7 @@ import {
     globalRefineSummary,
     mountPostprocessUI,
 } from "./minimax_postprocess_ui.mjs?boot=postprocess_output_v12";
-import { mountOutputUI } from "./minimax_output_ui.mjs?boot=live_results_v9";
+import { mountOutputUI } from "./minimax_output_ui.mjs?boot=live_results_v10";
 import {
     allDirectorUiEntries,
     directorGroupWidgetLayoutForNode,
@@ -2020,7 +2020,10 @@ function mountInlinePostprocessPanel(node, container) {
 
 function mountInlineOutputPanel(node, container) {
     const store = getPreviewWidgetStore(node);
-    const ui = mountOutputUI(container, store, { parts: directorOutputPartsForNode(node) });
+    const ui = mountOutputUI(container, store, {
+        parts: directorOutputPartsForNode(node),
+        singleHost: true,
+    });
     node._minimaxInlineUi = ui;
     // With one host the panel is the whole widget element: both parts live in it, so the
     // node has to grow to fit both, not only the last root.
@@ -2479,9 +2482,11 @@ class MiniMaxH3MotionDirectorEditor {
         const outputParts = directorOutputPartsForNode(this.node);
         this._ownOutputUi = outputParts.length
             ? initPhase("Live Preview / Results pages", () => mountOutputUI(
-                this.outputHost || this._directorModalController.pages,
+                // The panel is one root: the modal hosts it in its Live Preview page and the
+                // tab bar inside the panel selects the section.
+                this.outputHost || this._directorModalController.pages?.live,
                 this.postprocessStore,
-                { parts: outputParts },
+                { parts: outputParts, singleHost: false },
             ))
             : null;
 

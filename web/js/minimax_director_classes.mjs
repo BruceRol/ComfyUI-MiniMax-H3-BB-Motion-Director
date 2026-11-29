@@ -53,7 +53,9 @@ export function isDirectorNodeDef(nodeType, nodeData) {
 // Modal pages each kind shows. The Editor shows only the Generation page; the Preview
 // node has no modal at all because its preview is a DOM widget inside the node.
 export const DIRECTOR_PAGES_BY_KIND = Object.freeze({
-    combined: Object.freeze(["generation", "postprocess", "live", "results"]),
+    // The output panel is one unit with one tab bar, so the combined node no longer needs a
+    // separate Results page: the panel's tab bar selects the live or the segment section.
+    combined: Object.freeze(["generation", "postprocess", "live"]),
     editor: Object.freeze(["generation"]),
     renderer: Object.freeze([]),
     postprocess: Object.freeze(["postprocess"]),
@@ -111,7 +113,16 @@ export const DIRECTOR_HIDDEN_WIDGETS_BY_KIND = Object.freeze({
     // The model-name combos are hidden too: the in-node panel already shows the same selects,
     // so the panel is the only visible source for them.
     postprocess: Object.freeze(["postprocess_config", "upscale_model", "latent_upscale_model"]),
-    preview: Object.freeze(["preview_config"]),
+    // The settings are the panel inputs: the node keeps its widgets for execution, but the
+    // DOM panel is the only visible source for them.
+    preview: Object.freeze([
+        "enabled",
+        "preview_frames",
+        "preview_fps",
+        "max_resolution",
+        "jpeg_quality",
+        "preview_every",
+    ]),
 });
 
 // Group headers each kind draws a frame around.

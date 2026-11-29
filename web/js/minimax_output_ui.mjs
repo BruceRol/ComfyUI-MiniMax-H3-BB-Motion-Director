@@ -85,6 +85,32 @@ function ensureStyles() {
     min-height:0
 }
 
+/* The settings card and the tab bar span the panel; the viewer section and the status
+   cards keep their own column, and the sections inside the viewer area are stacked. */
+.mmx-output > .mmx-settings-card,
+.mmx-output > .mmx-output-tabs{
+    grid-column:1/-1
+}
+
+.mmx-output-section{
+    display:flex;
+    flex-direction:column;
+    gap:7px
+}
+
+/* The settings card is the top card of the panel: its inputs flow in responsive columns
+   instead of one label per line. */
+.mmx-settings-card{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:6px 10px
+}
+
+.mmx-settings-card h4,
+.mmx-settings-card>div{
+    grid-column:1/-1
+}
+
 .mmx-output-left{
     display:flex;
     flex-direction:column;
@@ -98,12 +124,15 @@ function ensureStyles() {
     overflow:auto
 }
 
+.mmx-output-tabs,
 .mmx-result-tabs,
 .mmx-live-tabs{
     display:flex;
-    gap:5px
+    gap:5px;
+    flex-wrap:wrap
 }
 
+.mmx-output-tabs button,
 .mmx-result-tabs button,
 .mmx-live-tabs button{
     height:29px;
@@ -114,6 +143,7 @@ function ensureStyles() {
     color:#aaa
 }
 
+.mmx-output-tabs button.active,
 .mmx-result-tabs button.active,
 .mmx-live-tabs button.active{
     border-color:#4fff8f;
@@ -121,6 +151,7 @@ function ensureStyles() {
     color:#4fff8f
 }
 
+.mmx-output-tabs button.running:not(.active),
 .mmx-live-tabs button.running:not(.active){
     border-color:#4b765b;
     color:#77ffa4
@@ -419,15 +450,15 @@ export function mountOutputUI(
 ) {
     ensureStyles();
 
-    // A single DOM host (the Preview node's widget) carries both parts; the Director
-    // modal keeps one container per page. The output UI is mounted by exactly one node.
-    const singleHost = containers?.nodeType === 1;
-    const liveContainer = singleHost ? containers : containers?.live;
-    const resultsContainer = singleHost ? containers : containers?.results;
+    // The panel is one root mounted by exactly one node: the Preview node's DOM widget, or the
+    // Director modal's Live Preview page. Both are DOM elements, so the caller says which case
+    // it is; only the node widget is the inline panel.
+    const singleHost = options.singleHost ?? containers?.nodeType === 1;
+    const host = containers;
 
-    if (!liveContainer || !resultsContainer) {
+    if (!host) {
         throw new Error(
-            "Live Preview and Results containers are required",
+            "The output panel container is required",
         );
     }
 
@@ -446,56 +477,286 @@ export function mountOutputUI(
         return text;
     };
 
-    const liveRoot = document.createElement("div");
-    liveRoot.className = "mmx-output mmx-live-output";
+    const root = document.createElement("div");
+    root.className = "mmx-output";
 
-    liveRoot.innerHTML = `
-      <section class="mmx-output-left">
-        <div class="mmx-live-tabs">
-          <button
-            type="button"
-            data-live-tab="generation"
-            class="active"
-            data-output-text="live_generation"
-          >Generation</button>
+    // One panel, one tab bar. The settings card is at the top, the tab bar decides which
+    // section the viewer area shows (the sampling stage or the generated segments), and the
+    // run status, the pipeline status and the report stay at the bottom.
+    root.innerHTML = `
+      <section
+        class="mmx-output-card mmx-settings-card"
+        data-preview-settings-card
+      >
+        <h4 data-output-text="preview_settings">
+          Preview Settings
+        </h4>
 
-          <button
-            type="button"
-            data-live-tab="global_refine"
-            data-output-text="live_global"
-          >Global Refine</button>
-        </div>
+        <label>
+          <span data-output-text="director_preview">
+            Director Preview
+          </span>
 
-        <div class="mmx-live-source">
-          <span data-live-source>—</span>
-        </div>
-
-        <div class="mmx-live-viewer">
-          <img
-            data-live-image
-            hidden
-            alt="Director live preview"
+          <input
+            type="checkbox"
+            data-preview="enabled"
           >
+        </label>
 
-          <div
-            class="mmx-live-empty"
-            data-output-text="live_waiting"
-          >Waiting for live preview…</div>
+        <label>
+          <span data-output-text="preview_frames">
+            preview_frames
+          </span>
 
-          <div
-            class="mmx-live-badge"
-            data-live-badge
-            data-output-text="idle"
-          >Idle</div>
-        </div>
+          <input
+            type="number"
+            min="1"
+            max="32"
+            data-preview="preview_frames"
+          >
+        </label>
+
+        <label>
+          <span data-output-text="preview_fps">
+            preview_fps
+          </span>
+
+          <input
+            type="number"
+            min="1"
+            max="60"
+            data-preview="preview_fps"
+          >
+        </label>
+
+        <label>
+          <span data-output-text="max_resolution">
+            max_resolution
+          </span>
+
+          <input
+            type="number"
+            min="128"
+            max="4096"
+            data-preview="max_resolution"
+          >
+        </label>
+
+        <label>
+          <span data-output-text="jpeg_quality">
+            jpeg_quality
+          </span>
+
+          <input
+            type="number"
+            min="20"
+            max="100"
+            data-preview="jpeg_quality"
+          >
+        </label>
+
+        <label>
+          <span data-output-text="preview_every">
+            preview_every
+          </span>
+
+          <input
+            type="number"
+            min="1"
+            max="100"
+            data-preview="preview_every"
+          >
+        </label>
 
         <div
-          class="mmx-live-info"
-          data-live-info
-        >—</div>
+          class="mmx-result-info"
+          data-output-text="suppressed"
+        >
+          ComfyUI Default Preview: SUPPRESSED
+        </div>
       </section>
 
-      <aside class="mmx-output-right">
+      <div
+        class="mmx-output-tabs"
+        data-output-tabs
+      >
+        <button
+          type="button"
+          data-tab="generation"
+          class="active"
+          data-output-text="live_generation"
+        >Generation</button>
+
+        <button
+          type="button"
+          data-tab="global_refine"
+          data-output-text="live_global"
+        >Global Refine</button>
+
+        <button
+          type="button"
+          data-tab="segment"
+          data-output-text="segment"
+        >Segment</button>
+
+        <button
+          type="button"
+          data-tab="multi"
+          data-output-text="multi"
+        >Multi Segment</button>
+      </div>
+
+      <div class="mmx-output-left">
+        <section
+          class="mmx-output-section mmx-live-output"
+          data-live-section
+        >
+          <div class="mmx-live-source">
+            <span data-live-source>—</span>
+          </div>
+
+          <div class="mmx-live-viewer">
+            <img
+              data-live-image
+              hidden
+              alt="Director live preview"
+            >
+
+            <div
+              class="mmx-live-empty"
+              data-output-text="live_waiting"
+            >Waiting for live preview…</div>
+
+            <div
+              class="mmx-live-badge"
+              data-live-badge
+              data-output-text="idle"
+            >Idle</div>
+          </div>
+
+          <div
+            class="mmx-live-info"
+            data-live-info
+          >—</div>
+        </section>
+
+        <section
+          class="mmx-output-section mmx-results-output"
+          data-results-section
+          hidden
+        >
+          <div class="mmx-result-source">
+            <span
+              data-source-label
+              data-output-text="generated_segment"
+            >Generated Segment</span>
+
+            <select
+              data-segment-select
+            ></select>
+
+            <div
+              class="mmx-result-range"
+              data-multi-range
+              hidden
+            >
+              <label>
+                <span data-output-text="range_start">Start Segment</span>
+                <select data-range-start></select>
+              </label>
+              <span>→</span>
+              <label>
+                <span data-output-text="range_end">End Segment</span>
+                <select data-range-end></select>
+              </label>
+            </div>
+
+            <span
+              data-range-label
+              hidden
+            ></span>
+          </div>
+
+          <div class="mmx-result-viewer">
+            <img
+              data-result-image
+              hidden
+              alt="Director result preview"
+            >
+
+            <video
+              data-result-video
+              hidden
+              playsinline
+              muted
+            ></video>
+
+            <div
+              class="mmx-result-empty"
+              data-output-text="result_waiting"
+            >Waiting for generated result…</div>
+
+            <div
+              class="mmx-result-badge"
+              data-result-badge
+              data-output-text="idle"
+            >Idle</div>
+          </div>
+
+          <audio
+            data-result-audio
+            hidden
+          ></audio>
+
+          <div class="mmx-result-controls">
+            <button
+              type="button"
+              data-result-play
+              data-output-text="play"
+            >▶ Play</button>
+
+            <input
+              type="range"
+              data-result-seek
+              min="0"
+              max="0"
+              value="0"
+              step="1"
+            >
+
+            <span data-result-time>
+              0.00 / 0.00
+            </span>
+
+            <span data-result-frame>
+              Frame 0 / 0
+            </span>
+
+            <label>
+              <span data-output-text="volume">
+                Volume
+              </span>
+
+              <input
+                type="range"
+                data-result-volume
+                min="0"
+                max="1"
+                value="1"
+                step="0.05"
+                disabled
+              >
+            </label>
+          </div>
+
+          <div
+            class="mmx-result-info"
+            data-result-info
+          >—</div>
+        </section>
+      </div>
+
+      <div class="mmx-output-right">
         <div
           class="bd-run-status idle"
           data-r="run-status"
@@ -557,232 +818,6 @@ export function mountOutputUI(
           </div>
         </section>
 
-        <section
-          class="mmx-output-card"
-          data-preview-settings-card
-        >
-          <h4 data-output-text="preview_settings">
-            Preview Settings
-          </h4>
-
-          <label>
-            <span data-output-text="director_preview">
-              Director Preview
-            </span>
-
-            <input
-              type="checkbox"
-              data-preview="enabled"
-            >
-          </label>
-
-          <label>
-            <span data-output-text="preview_frames">
-              preview_frames
-            </span>
-
-            <input
-              type="number"
-              min="1"
-              max="32"
-              data-preview="preview_frames"
-            >
-          </label>
-
-          <label>
-            <span data-output-text="preview_fps">
-              preview_fps
-            </span>
-
-            <input
-              type="number"
-              min="1"
-              max="60"
-              data-preview="preview_fps"
-            >
-          </label>
-
-          <label>
-            <span data-output-text="max_resolution">
-              max_resolution
-            </span>
-
-            <input
-              type="number"
-              min="128"
-              max="4096"
-              data-preview="max_resolution"
-            >
-          </label>
-
-          <label>
-            <span data-output-text="jpeg_quality">
-              jpeg_quality
-            </span>
-
-            <input
-              type="number"
-              min="20"
-              max="100"
-              data-preview="jpeg_quality"
-            >
-          </label>
-
-          <label>
-            <span data-output-text="preview_every">
-              preview_every
-            </span>
-
-            <input
-              type="number"
-              min="1"
-              max="100"
-              data-preview="preview_every"
-            >
-          </label>
-
-          <div
-            class="mmx-result-info"
-            data-output-text="suppressed"
-          >
-            ComfyUI Default Preview: SUPPRESSED
-          </div>
-        </section>
-      </aside>
-    `;
-
-    const resultsRoot = document.createElement("div");
-    resultsRoot.className = "mmx-output mmx-results-output";
-
-    resultsRoot.innerHTML = `
-      <section class="mmx-output-left">
-        <div class="mmx-result-tabs">
-          <button
-            type="button"
-            data-result-tab="segment"
-            class="active"
-            data-output-text="segment"
-          >Segment</button>
-
-          <button
-            type="button"
-            data-result-tab="multi"
-            data-output-text="multi"
-          >Multi Segment</button>
-        </div>
-
-        <div class="mmx-result-source">
-          <span
-            data-source-label
-            data-output-text="generated_segment"
-          >Generated Segment</span>
-
-          <select
-            data-segment-select
-          ></select>
-
-          <div
-            class="mmx-result-range"
-            data-multi-range
-            hidden
-          >
-            <label>
-              <span data-output-text="range_start">Start Segment</span>
-              <select data-range-start></select>
-            </label>
-            <span>→</span>
-            <label>
-              <span data-output-text="range_end">End Segment</span>
-              <select data-range-end></select>
-            </label>
-          </div>
-
-          <span
-            data-range-label
-            hidden
-          ></span>
-        </div>
-
-        <div class="mmx-result-viewer">
-          <img
-            data-result-image
-            hidden
-            alt="Director result preview"
-          >
-
-          <video
-            data-result-video
-            hidden
-            playsinline
-            muted
-          ></video>
-
-          <div
-            class="mmx-result-empty"
-            data-output-text="result_waiting"
-          >Waiting for generated result…</div>
-
-          <div
-            class="mmx-result-badge"
-            data-result-badge
-            data-output-text="idle"
-          >Idle</div>
-        </div>
-
-        <audio
-          data-result-audio
-          hidden
-        ></audio>
-
-        <div class="mmx-result-controls">
-          <button
-            type="button"
-            data-result-play
-            data-output-text="play"
-          >▶ Play</button>
-
-          <input
-            type="range"
-            data-result-seek
-            min="0"
-            max="0"
-            value="0"
-            step="1"
-          >
-
-          <span data-result-time>
-            0.00 / 0.00
-          </span>
-
-          <span data-result-frame>
-            Frame 0 / 0
-          </span>
-
-          <label>
-            <span data-output-text="volume">
-              Volume
-            </span>
-
-            <input
-              type="range"
-              data-result-volume
-              min="0"
-              max="1"
-              value="1"
-              step="0.05"
-              disabled
-            >
-          </label>
-        </div>
-
-        <div
-          class="mmx-result-info"
-          data-result-info
-        >—</div>
-      </section>
-
-      <aside class="mmx-output-right">
-
         <section class="mmx-output-card">
           <h4 data-output-text="report">
             Report
@@ -796,22 +831,26 @@ export function mountOutputUI(
             Waiting for report…
           </div>
         </section>
-      </aside>
+      </div>
     `;
+
+    const liveRoot = root.querySelector("[data-live-section]");
+    const resultsRoot = root.querySelector("[data-results-section]");
+    const tabBar = root.querySelector("[data-output-tabs]");
+
+    host.replaceChildren(root);
 
     if (singleHost) {
         containers.classList.add("mmx-output-inline-host");
-        liveRoot.classList.add("mmx-output--inline");
-        resultsRoot.classList.add("mmx-output--inline");
-        containers.replaceChildren(liveRoot, resultsRoot);
-    } else {
-        liveContainer.replaceChildren(liveRoot);
-        resultsContainer.replaceChildren(resultsRoot);
+        root.classList.add("mmx-output--inline");
     }
 
     const state = {
         page: "generation",
 
+        // One tab bar, four options: the two sampling stages show the live section, the two
+        // result sources show the segment section.
+        tab: "generation",
         liveStage: "generation",
         activeLiveStage: "generation",
 
@@ -825,7 +864,7 @@ export function mountOutputUI(
             global_refine: "",
         },
 
-        tab: "segment",
+        resultsTab: "segment",
         multiStart: null,
         multiEnd: null,
         multiRangeUserSet: false,
@@ -837,8 +876,28 @@ export function mountOutputUI(
         playing: false,
     };
 
-    // With one host both parts are always visible; with the modal only the current page is.
-    const partVisible = (part) => singleHost || state.page === part;
+    const LIVE_TABS = ["generation", "global_refine"];
+    const RESULT_TABS = ["segment", "multi"];
+
+    // The settings card, the run status and the report are always part of the panel; only
+    // the viewer section follows the selected tab.
+    const panelVisible = () => singleHost || state.page === "live";
+
+    const sectionVisible = (section) =>
+        panelVisible()
+        && (
+            section === "live"
+                ? LIVE_TABS.includes(state.tab)
+                : RESULT_TABS.includes(state.tab)
+        );
+
+    const applySectionVisibility = () => {
+        liveRoot.hidden =
+            !sectionVisible("live");
+
+        resultsRoot.hidden =
+            !sectionVisible("results");
+    };
 
     const liveImage =
         liveRoot.querySelector("[data-live-image]");
@@ -856,7 +915,7 @@ export function mountOutputUI(
         liveRoot.querySelector("[data-live-source]");
 
     const pipelineStatus =
-        liveRoot.querySelector("[data-pipeline-status]");
+        root.querySelector("[data-pipeline-status]");
 
     // The live card animates the JPEG frames the encoder sends. An <img> renders whatever the
     // payload contains, so there is no demuxer step that can fail without saying so.
@@ -950,7 +1009,7 @@ export function mountOutputUI(
             liveFrameTimer = null;
 
             if (
-                !partVisible("live")
+                !sectionVisible("live")
                 || state.liveStage !== state.activeLiveStage
                 || liveFrameUrls.length < 2
             ) {
@@ -1171,27 +1230,28 @@ export function mountOutputUI(
         }
     };
 
-    const updateLiveTabs = () => {
-        liveRoot
-            .querySelectorAll("[data-live-tab]")
+    const updateTabs = () => {
+        tabBar
+            .querySelectorAll("[data-tab]")
             .forEach((button) => {
                 const key =
-                    button.dataset.liveTab;
+                    button.dataset.tab;
 
                 button.classList.toggle(
                     "active",
-                    key === state.liveStage,
+                    key === state.tab,
                 );
 
                 button.classList.toggle(
                     "running",
-                    key === state.activeLiveStage,
+                    LIVE_TABS.includes(key)
+                    && key === state.activeLiveStage,
                 );
             });
     };
 
     const renderLive = () => {
-        updateLiveTabs();
+        updateTabs();
 
         stopLiveMedia();
 
@@ -1245,7 +1305,7 @@ export function mountOutputUI(
 
                 if (
                     isCurrent
-                    && partVisible("live")
+                    && sectionVisible("live")
                 ) {
                     armLiveAnimation();
                 }
@@ -1313,21 +1373,13 @@ export function mountOutputUI(
         state.liveStage =
             key;
 
+        if (LIVE_TABS.includes(state.tab)) {
+            state.tab =
+                key;
+        }
+
         renderLive();
     };
-
-    liveRoot
-        .querySelectorAll("[data-live-tab]")
-        .forEach((button) => {
-            button.addEventListener(
-                "click",
-                () => {
-                    setLiveStage(
-                        button.dataset.liveTab,
-                    );
-                },
-            );
-        });
 
     const availableSegmentIndices = () =>
         [...state.segments.keys()].sort((a, b) => a - b);
@@ -1363,7 +1415,7 @@ export function mountOutputUI(
     };
 
     const activeResult = () => {
-        if (state.tab === "segment") {
+        if (state.resultsTab === "segment") {
             return (
                 state.segments.get(
                     Number(
@@ -1601,8 +1653,8 @@ export function mountOutputUI(
     const setTab = (tab) => {
         if (
             ![
-                "segment",
-                "multi",
+                ...LIVE_TABS,
+                ...RESULT_TABS,
             ].includes(tab)
         ) {
             return;
@@ -1613,21 +1665,31 @@ export function mountOutputUI(
         state.tab =
             tab;
 
+        updateTabs();
+
+        if (LIVE_TABS.includes(tab)) {
+            if (
+                state.liveStage
+                === state.activeLiveStage
+                && tab !== state.liveStage
+            ) {
+                freezeCurrentLive();
+            }
+
+            state.liveStage =
+                tab;
+
+            applySectionVisibility();
+            renderLive();
+
+            return;
+        }
+
+        state.resultsTab =
+            tab;
+
         state.index =
             0;
-
-        resultsRoot
-            .querySelectorAll(
-                "[data-result-tab]",
-            )
-            .forEach(
-                (button) =>
-                    button.classList.toggle(
-                        "active",
-                        button.dataset.resultTab
-                            === tab,
-                    ),
-            );
 
         segmentSelect.hidden =
             tab !== "segment";
@@ -1650,12 +1712,13 @@ export function mountOutputUI(
                         : "available_range",
                 );
 
+        applySectionVisibility();
         renderFrame();
     };
 
-    resultsRoot
+    tabBar
         .querySelectorAll(
-            "[data-result-tab]",
+            "[data-tab]",
         )
         .forEach(
             (button) =>
@@ -1663,7 +1726,7 @@ export function mountOutputUI(
                     "click",
                     () =>
                         setTab(
-                            button.dataset.resultTab,
+                            button.dataset.tab,
                         ),
                 ),
         );
@@ -1736,7 +1799,7 @@ export function mountOutputUI(
     );
 
     const refreshSettings = (config) => {
-        liveRoot
+        root
             .querySelectorAll(
                 "[data-preview]",
             )
@@ -1759,7 +1822,7 @@ export function mountOutputUI(
             });
     };
 
-    liveRoot
+    root
         .querySelectorAll(
             "[data-preview]",
         )
@@ -1831,6 +1894,11 @@ export function mountOutputUI(
 
             state.liveStage =
                 key;
+
+            if (LIVE_TABS.includes(state.tab)) {
+                state.tab =
+                    key;
+            }
 
             pipelineStatus.textContent =
                 `${tx("segment_word")} ${
@@ -1933,7 +2001,7 @@ export function mountOutputUI(
             true;
 
         const report =
-            resultsRoot.querySelector(
+            root.querySelector(
                 "[data-report]",
             );
 
@@ -1948,7 +2016,7 @@ export function mountOutputUI(
 
     const setReport = (text) => {
         const report =
-            resultsRoot.querySelector(
+            root.querySelector(
                 "[data-report]",
             );
 
@@ -2027,7 +2095,7 @@ export function mountOutputUI(
                 page || "",
             );
 
-        if (!partVisible("live")) {
+        if (!sectionVisible("live")) {
             if (
                 state.liveStage
                 === state.activeLiveStage
@@ -2040,58 +2108,55 @@ export function mountOutputUI(
             renderLive();
         }
 
-        if (!partVisible("results")) {
+        if (!sectionVisible("results")) {
             stop();
         }
+
+        applySectionVisibility();
     };
 
     const refreshLabels = () => {
-        for (const root of [
-            liveRoot,
-            resultsRoot,
-        ]) {
-            root
-                .querySelectorAll(
-                    "[data-output-text]",
-                )
-                .forEach((element) => {
-                    const key =
-                        element.dataset.outputText;
+        root
+            .querySelectorAll(
+                "[data-output-text]",
+            )
+            .forEach((element) => {
+                const key =
+                    element.dataset.outputText;
 
-                    if (
-                        key === "not_completed"
-                        && element.dataset.hasResult
-                    ) {
-                        return;
-                    }
+                if (
+                    key === "not_completed"
+                    && element.dataset.hasResult
+                ) {
+                    return;
+                }
 
-                    if (
-                        key === "waiting_report"
-                        && element.dataset.hasReport
-                    ) {
-                        return;
-                    }
+                if (
+                    key === "waiting_report"
+                    && element.dataset.hasReport
+                ) {
+                    return;
+                }
 
-                    if (
-                        key
-                        && OUTPUT_TEXT[key]
-                    ) {
-                        element.textContent =
-                            tx(key);
-                    }
-                });
+                if (
+                    key
+                    && OUTPUT_TEXT[key]
+                ) {
+                    element.textContent =
+                        tx(key);
+                }
+            });
 
-            root
-                .querySelectorAll(
-                    "[data-output-title]",
-                )
-                .forEach((element) => {
-                    element.title =
-                        tx(
-                            element.dataset.outputTitle,
-                        );
-                });
-        }
+        root
+            .querySelectorAll(
+                "[data-output-title]",
+            )
+            .forEach((element) => {
+                element.title =
+                    tx(
+                        element.dataset.outputTitle,
+                    );
+            });
 
         resultsRoot
             .querySelector(
@@ -2099,7 +2164,7 @@ export function mountOutputUI(
             )
             .textContent =
                 tx(
-                    state.tab === "segment"
+                    state.resultsTab === "segment"
                         ? "generated_segment"
                         : "available_range",
                 );
@@ -2123,11 +2188,11 @@ export function mountOutputUI(
     };
 
     refreshLabels();
-    setTab("segment");
-    renderLive();
+    setTab("generation");
 
     return {
-        root: resultsRoot,
+        root,
+        tabBar,
         liveRoot,
         resultsRoot,
         state,
@@ -2148,37 +2213,37 @@ export function mountOutputUI(
         setPageVisibility,
 
         runStatusEl:
-            liveRoot.querySelector(
+            root.querySelector(
                 '[data-r="run-status"]',
             ),
 
         runTitleEl:
-            liveRoot.querySelector(
+            root.querySelector(
                 '[data-r="run-title"]',
             ),
 
         runDetailEl:
-            liveRoot.querySelector(
+            root.querySelector(
                 '[data-r="run-detail"]',
             ),
 
         runOverallEl:
-            liveRoot.querySelector(
+            root.querySelector(
                 '[data-r="run-overall"]',
             ),
 
         runPhaseEl:
-            liveRoot.querySelector(
+            root.querySelector(
                 '[data-r="run-phase"]',
             ),
 
         runSelectBar:
-            liveRoot.querySelector(
+            root.querySelector(
                 '[data-r="run-select-bar"]',
             ),
 
         runSelectSummary:
-            liveRoot.querySelector(
+            root.querySelector(
                 '[data-r="run-select-summary"]',
             ),
 

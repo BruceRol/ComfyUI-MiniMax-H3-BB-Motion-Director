@@ -289,7 +289,22 @@ Decision for the live path: **no video container at all**.
   own video rule, and `.mmx-output [hidden]` still wins over the display rule.
 - Probe (`tmp/jsdom-probe/animation_probe.mjs`): a 4-frame payload at 24 fps advances `liveImage.src` on each tick
   (frame 0 → 1 → 2 → 3), and `destroy()` stops the timer, clears the src and revokes the frame URLs.
-- Boot token `live_results_v9`.
+- Boot token `live_results_v10` (`live_results_v9` before the panel layout change below).
+
+### Panel layout (Preview node)
+
+- One root, in order: the settings card at the top, one tab bar with the four options
+  (`generation`, `global_refine`, `segment`, `multi`), the viewer area showing either the live
+  section or the segment section, then Current Run / Pipeline Status / Report at the bottom.
+- `state.tab` is the unified tab; `state.resultsTab` keeps the result source the user last chose,
+  so an arriving stage only moves the tab while a live tab is the one being shown.
+- The six settings widgets are hidden in the node body (`DIRECTOR_HIDDEN_WIDGETS_BY_KIND.preview`)
+  because the panel card is the only visible source for them; the card still writes through to the
+  widgets, which stay authoritative for execution.
+- The combined node no longer has a Results page: the panel is mounted in its Live Preview page and
+  the tab bar inside the panel selects the section.
+- `minimax_director_outputs.js` reads the active tab from the panel root (`[data-tab].active`), and
+  the results section keeps the class `mmx-results-output` so its refine-result select still attaches.
 
 ---
 

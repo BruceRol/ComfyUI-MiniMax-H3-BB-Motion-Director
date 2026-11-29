@@ -44,7 +44,7 @@ assert.equal(directorNodeKind("SomeOtherNode"), null);
 
 // The combined node is the current single node: every table must match what the
 // frontend does today, so behaviour is unchanged while the node files are not split.
-assert.deepEqual(DIRECTOR_PAGES_BY_KIND.combined, ["generation", "postprocess", "live", "results"]);
+assert.deepEqual(DIRECTOR_PAGES_BY_KIND.combined, ["generation", "postprocess", "live"]);
 assert.deepEqual(DIRECTOR_OUTPUT_PARTS_BY_KIND.combined, ["live", "results"]);
 assert.deepEqual(DIRECTOR_SECTION_IDS_BY_KIND.combined, [
     "bd_grp_sample",
@@ -148,6 +148,11 @@ assert.deepEqual(hiddenWidgetsForNode(renderer), []);
 // The Postprocess node's model-name combos duplicate the panel selects, so they stay hidden.
 assert.deepEqual(hiddenWidgetsForNode(postprocess), [
     "postprocess_config", "upscale_model", "latent_upscale_model",
+]);
+// The Preview node's settings live in the panel card at the top of the node, so the node body
+// hides the widgets that duplicate it.
+assert.deepEqual(hiddenWidgetsForNode(preview), [
+    "enabled", "preview_frames", "preview_fps", "max_resolution", "jpeg_quality", "preview_every",
 ]);
 assert.equal(directorHasLauncherForNode(editor), true);
 assert.equal(directorHasLauncherForNode(renderer), false);

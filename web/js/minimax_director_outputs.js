@@ -335,7 +335,8 @@ function syncResultSelector(root, { replay = false } = {}) {
     const nodeId = String(root.dataset.mmxNodeId || "");
     const segmentIndex = Number(state.segmentSelect.value || 0);
     const record = refineResults.get(nodeId)?.get(segmentIndex) || null;
-    const activeTab = root.querySelector('[data-result-tab].active')?.dataset?.resultTab || "segment";
+    const panelRoot = root.closest(".mmx-output") || root;
+    const activeTab = panelRoot.querySelector('[data-tab].active')?.dataset?.tab || "segment";
     const hasPasses = !!record && record.passCount > 0 && record.variants.size > 0;
     const shouldHide = activeTab !== "segment" || !hasPasses;
 
@@ -375,6 +376,7 @@ function enhanceResultsRoot(root) {
         syncResultSelector(root);
         return;
     }
+    const panelRoot = root.closest(".mmx-output") || root;
     const source = root.querySelector(".mmx-result-source");
     const segmentSelect = root.querySelector("[data-segment-select]");
     if (!source || !segmentSelect) return;
@@ -408,14 +410,14 @@ function enhanceResultsRoot(root) {
 
     select.addEventListener("change", handleResultChange);
     segmentSelect.addEventListener("change", handleSegmentChange);
-    root.querySelectorAll("[data-result-tab]").forEach((button) => {
+    panelRoot.querySelectorAll("[data-tab]").forEach((button) => {
         button.addEventListener("click", handleTabClick);
     });
 
     const destroy = () => {
         select.removeEventListener("change", handleResultChange);
         segmentSelect.removeEventListener("change", handleSegmentChange);
-        root.querySelectorAll("[data-result-tab]").forEach((button) => {
+        panelRoot.querySelectorAll("[data-tab]").forEach((button) => {
             button.removeEventListener("click", handleTabClick);
         });
         label.remove();
