@@ -16,7 +16,7 @@ import {
 import {
     generatedAudioContinuationShouldBeInteractive,
     restoreContinuityWidgetRenderer,
-} from "./minimax_director_runtime_fix_core.mjs?boot=continuity_runtime_fix_v5";
+} from "./minimax_director_runtime_fix_core.mjs?boot=continuity_runtime_fix_v6";
 import {
     enforceStandaloneSplitPointVisibility,
 } from "./minimax_mixed_ui.mjs?boot=mixed_issue16_v3";
@@ -149,7 +149,8 @@ function syncLocalizedLabels(node) {
 }
 
 function syncOutputUi(node) {
-    const outputUi = node?._minimaxEditor?.outputUi;
+    // The Preview node owns the panel without an editor, so its inline UI is the target too.
+    const outputUi = node?._minimaxEditor?.outputUi || node?._minimaxInlineUi;
     if (!outputUi?.liveRoot) return false;
     let changed = false;
 

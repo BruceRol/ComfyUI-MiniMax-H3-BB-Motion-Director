@@ -12,7 +12,7 @@ import {
     globalRefineSummary,
     mountPostprocessUI,
 } from "./minimax_postprocess_ui.mjs?boot=postprocess_output_v12";
-import { mountOutputUI } from "./minimax_output_ui.mjs?boot=live_results_v5";
+import { mountOutputUI } from "./minimax_output_ui.mjs?boot=live_results_v9";
 import {
     allDirectorUiEntries,
     directorGroupWidgetLayoutForNode,
@@ -22,6 +22,7 @@ import {
     directorOutputPartsForNode,
     directorPagesForNode,
     directorUiEntryForNode,
+    directorUiEntryForNodeId,
     continuityUiNodeForNode,
     editorNodeForNode,
     findDirectorNodeById,
@@ -2025,6 +2026,11 @@ function mountInlineOutputPanel(node, container) {
     // node has to grow to fit both, not only the last root.
     node._minimaxInlinePanel = ui?.host || ui?.root || container;
     registerDirectorUi(node, ui, null);
+
+    // The DOM widget can be rebuilt, and a fresh panel instance starts with an empty
+    // state, so the last payload is replayed onto it instead of showing nothing.
+    if (node._minimaxLastPreview) ui?.consumePreview?.(node._minimaxLastPreview);
+
     bindDirectorDomWidgetSizing(node, node._minimaxDomWidget);
     return null;
 }
@@ -10383,9 +10389,81 @@ function eventGraph() {
     return app.graph ?? app.canvas?.graph;
 }
 
+/** The panel that displays a node's run: its own inline panel, or its editor's output unit. */
+function displayUiForEntry(entry, graph) {
+    return entry?.editor?.outputUi || entry?.ui || null;
+}
+
+/**
+ * The editor that owns the run-status wording. A Preview node has no editor of its own, so the
+ * wording comes from the Editor whose storyline the run executes, resolved through the link.
+ */
+function runStatusOwnerForEntry(entry, graph) {
+    if (entry?.editor) return entry.editor;
+    const editorNode = entry?.node ? editorNodeForNode(entry.node, graph) : null;
+    if (!editorNode) return null;
+    return directorUiEntryForNodeId(editorNode.id)?.editor || editorNode._minimaxEditor || null;
+}
+
+/** Run status card written straight from the event detail: the path used with no editor. */
+function renderRunStatusFromDetail(ui, detail = {}) {
+    const status = ui?.runStatusEl;
+    if (!status) return;
+    const runTotal = Math.max(Number(detail.segment_total) || 1, 1);
+    const runSeg = Math.max(1, Number(detail.segment) || 1);
+    const overallPct = detail.overall_max > 0
+        ? Math.round((100 * detail.overall_value) / detail.overall_max)
+        : 0;
+    const phasePct = detail.phase_max > 0
+        ? Math.round((100 * detail.phase_value) / detail.phase_max)
+        : 0;
+    const phase = String(detail.phase || "plan");
+    const phaseLabel = detail.phase_label || phase || t("run.phase.default");
+    status.className = `bd-run-status ${phase === "finish" ? "done" : "active"}`;
+    ui.runTitleEl.textContent = phase === "finish"
+        ? t("run.titleDone")
+        : t("run.titleSegment", { i: runSeg, n: runTotal, phase: phaseLabel });
+    const parts = [];
+    if (detail.task_key) parts.push(detail.task_key);
+    if (detail.seed != null) parts.push(t("run.detailSeed", { seed: detail.seed }));
+    parts.push(t("run.detailOverall", { pct: overallPct }));
+    if (runTotal > 1) {
+        parts.push(t("run.detailRemainingSegments", { n: Math.max(0, runTotal - runSeg) }));
+    }
+    ui.runDetailEl.textContent = parts.join(" · ");
+    ui.runOverallEl.style.width = `${overallPct}%`;
+    ui.runPhaseEl.style.width = `${phasePct}%`;
+}
+
+function applyRunProgressForEntry(entry, detail) {
+    const graph = eventGraph();
+    const owner = runStatusOwnerForEntry(entry, graph);
+    if (owner) {
+        owner.setRunProgress?.(detail);
+        return;
+    }
+    const ui = displayUiForEntry(entry, graph);
+    if (!ui) return;
+    renderRunStatusFromDetail(ui, detail);
+    ui.setPipelineStatus?.(detail);
+}
+
 function clearAllDirectorRunStatus() {
+    const graph = eventGraph();
     for (const entry of allDirectorUiEntries()) {
-        entry.editor?.clearRunProgress?.();
+        const owner = runStatusOwnerForEntry(entry, graph);
+        if (owner) {
+            owner.clearRunProgress?.();
+            continue;
+        }
+        const ui = entry.ui;
+        if (!ui?.runStatusEl) continue;
+        ui.clear?.();
+        ui.runStatusEl.className = "bd-run-status idle";
+        ui.runTitleEl.textContent = t("run.titleIdle");
+        ui.runDetailEl.textContent = t("run.detailIdle");
+        ui.runOverallEl.style.width = "0%";
+        ui.runPhaseEl.style.width = "0%";
     }
 }
 
@@ -10466,42 +10544,61 @@ app.registerExtension({
         }
 
         api.addEventListener("minimax_motion_director_progress", ({ detail }) => {
-            directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph())
-                ?.editor?.setRunProgress?.(detail);
+            const entry = directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph());
+            applyRunProgressForEntry(entry, detail);
         });
 
+        let previewEventLogged = false;
         api.addEventListener("minimax_motion_director_preview", ({ detail }) => {
             const entry = directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph());
-            const editor = entry?.editor;
-            if (!editor) return;
-            editor.outputUi?.consumePreview?.(detail);
+            const ui = displayUiForEntry(entry, eventGraph());
+            if (!previewEventLogged) {
+                previewEventLogged = true;
+                // One line per run: the terminal shows the send side, the console shows this side,
+                // so a live preview that shows nothing says which half stopped.
+                console.info("[BB Director] live preview event", {
+                    node_id: detail?.node_id,
+                    live: !!detail?.live,
+                    media_type: detail?.media_type,
+                    ui: ui ? "found" : "none",
+                });
+            }
+            if (!ui) return;
+
+            if (entry?.node) entry.node._minimaxLastPreview = detail;
+
+            ui.consumePreview?.(detail);
         });
 
         api.addEventListener("minimax_motion_director_report", ({ detail }) => {
-            directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph())
-                ?.editor?.outputUi?.setReport?.(detail?.report || "");
+            const entry = directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph());
+            const ui = displayUiForEntry(entry, eventGraph());
+            ui?.setReport?.(detail?.report || "");
         });
 
         api.addEventListener("minimax_motion_director_audio", ({ detail }) => {
-            directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph())
-                ?.editor?.outputUi?.setAudio?.(detail);
+            const entry = directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph());
+            const ui = displayUiForEntry(entry, eventGraph());
+            ui?.setAudio?.(detail);
         });
 
         api.addEventListener("executing", ({ detail }) => {
             if (detail == null) return;
-            const editor = directorUiEntryForNode(findDirectorNode(detail), eventGraph())?.editor;
-            if (!editor) return;
-            editor.flushTimelineSync?.();
-            editor.outputUi?.clear?.();
-            const segTotal = editor.getRunProgressSegmentTotal?.() ?? (editor.timeline?.segments?.length || 1);
-            const timelineTotal = editor.timeline?.segments?.length || segTotal;
-            editor.setRunProgress({
+            const entry = directorUiEntryForNode(findDirectorNode(detail), eventGraph());
+            const editor = runStatusOwnerForEntry(entry, eventGraph());
+            const ui = displayUiForEntry(entry, eventGraph());
+            if (!editor && !ui) return;
+            editor?.flushTimelineSync?.();
+            ui?.clear?.();
+            const segTotal = editor?.getRunProgressSegmentTotal?.() ?? (editor?.timeline?.segments?.length || 1);
+            const timelineTotal = editor?.timeline?.segments?.length || segTotal;
+            applyRunProgressForEntry(entry, {
                 node_id: detail,
                 segment: 1,
                 segment_total: segTotal,
                 timeline_segment: 1,
                 timeline_segment_total: timelineTotal,
-                partial_run: editor.isRunSelectEnabled?.() && segTotal < timelineTotal,
+                partial_run: !!editor?.isRunSelectEnabled?.() && segTotal < timelineTotal,
                 phase: "plan",
                 phase_label: t("executing.parseTimeline"),
                 phase_value: 0,
@@ -10513,10 +10610,18 @@ app.registerExtension({
         });
 
         api.addEventListener("execution_error", ({ detail }) => {
-            const editor = directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph())?.editor;
+            const entry = directorUiEntryForNode(findDirectorNode(detail?.node_id), eventGraph());
+            const editor = runStatusOwnerForEntry(entry, eventGraph());
+            const message = detail?.exception_message || t("executing.error");
             if (editor) {
-                editor.setRunError(detail?.exception_message || t("executing.error"));
+                editor.setRunError(message);
+                return;
             }
+            const ui = displayUiForEntry(entry, eventGraph());
+            if (!ui?.runStatusEl) return;
+            ui.runStatusEl.className = "bd-run-status error";
+            ui.runTitleEl.textContent = t("run.titleError");
+            ui.runDetailEl.textContent = message || t("run.detailError");
         });
 
         patchDirectorDomWidgetLayout();

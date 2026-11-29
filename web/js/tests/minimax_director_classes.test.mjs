@@ -190,6 +190,30 @@ assert.equal(directorUiEntryForNode(preview, graph).nodeId, editor.id);
 assert.equal(allDirectorUiEntries().length, 2);
 clearDirectorUiRegistry();
 
+// --- event routing --------------------------------------------------------
+
+// The Preview node owns the output unit without an editor instance, so the run events resolve
+// the panel through the entry (its own inline UI) and the wording through the linked Editor.
+const timelineSource = fs.readFileSync(new URL("../minimax_timeline.js", import.meta.url), "utf8");
+assert.ok(
+    timelineSource.includes("return entry?.editor?.outputUi || entry?.ui || null;"),
+    "run events must fall back to the entry's own inline panel",
+);
+assert.ok(
+    timelineSource.includes("ui.consumePreview?.(detail)"),
+    "preview events must reach the panel that owns it, not only an editor instance",
+);
+assert.ok(
+    timelineSource.includes("function runStatusOwnerForEntry(entry, graph)"),
+    "the run-status wording must be resolved through the linked Editor",
+);
+
+const outputUiSource = fs.readFileSync(new URL("../minimax_output_ui.mjs", import.meta.url), "utf8");
+assert.ok(
+    outputUiSource.includes(".mmx-output [hidden]"),
+    "the live viewer switches between media and placeholder with the hidden attribute, which the panel CSS must not override",
+);
+
 // --- boot key -------------------------------------------------------------
 
 const importers = [
