@@ -591,7 +591,11 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
    a fixed placeholder?
 3. **`color_reanchor_enabled`** stays in the Continuity group on the Renderer — confirm.
 4. **`ref_max_size`** on the Renderer (Resolution group) — confirm.
-5. **`artifacts/live_ui_report.json`**: stale snapshot, nothing reads it. Delete or keep?
+5. **`artifacts/live_ui_report.json`**: resolved — the whole `artifacts/` folder is deleted. It was a one-time
+   live-UI check of the upstream combined node (Chinese labels, seed and `control_after_generate` widgets, the
+   sampling/advanced/experimental groups, the settings button); nothing reads it and its screenshot paths point to
+   the original repo on another machine. The per-kind frontend tables and the source-contract tests are the
+   documentation.
 6. **Dead auto-enhance path** (`director/prompt_enhance_runtime.py`, no call sites, no `llm_*` widgets):
    deferred, "leave as is for now".
 7. **Step 1 fork metadata** (`pyproject.toml` name / `PublisherId = "j955229"`): still pending as a separate
