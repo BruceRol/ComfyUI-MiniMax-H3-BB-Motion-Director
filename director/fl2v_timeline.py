@@ -26,6 +26,7 @@ import torch
 
 from ..lib.image_prep import fit_canvas, fit_video_long_edge, resolve_output_dimensions
 from ..lib.task_prompts import resolve_task_key, task_type_option_label, TASK_PROMPT_BY_KEY
+from .audio_export import AUDIO_MODE_GENERATE, normalize_audio_mode
 from .context_links import parse_context_link
 
 log = logging.getLogger("ComfyUI-MiniMax-H3-Motion-Director.director.fl2v")
@@ -544,6 +545,10 @@ def build_fl2v_director_plan(
     width: int,
     height: int,
     ref_max_size: int,
+    # Renderer-owned settings: authoritative over the legacy JSON output block.
+    export_mode: str | None = None,
+    resolution_mode: str | None = None,
+    audio_mode: str = AUDIO_MODE_GENERATE,
 ):
     from .plan import (
         DirectorPlan,
@@ -563,7 +568,7 @@ def build_fl2v_director_plan(
     if task_key != "fl2v":
         raise ValueError(f"fl2v plan builder received task_key={task_key}")
 
-    fps = float(timeline.get("frameRate") or frame_rate or 24)
+    fps = float(frame_rate or 24)
     keyframes = _normalize_keyframes(
         timeline.get("keyframes") or timeline.get("segments") or []
     )
@@ -597,7 +602,7 @@ def build_fl2v_director_plan(
             )
 
     output_block = timeline.get("output") or {}
-    out_mode = str(output_block.get("mode") or "long_edge").lower()
+    out_mode = str(resolution_mode or output_block.get("mode") or "long_edge").lower()
     if out_mode not in ("fixed", "long_edge"):
         out_mode = "long_edge"
     dim_shot = next(
@@ -621,7 +626,7 @@ def build_fl2v_director_plan(
         fixed_height=int(output_block.get("height") or timeline.get("height") or height),
     )
 
-    export_mode = _resolve_export_mode(output_block)
+    export_mode = export_mode or _resolve_export_mode(output_block)
     fallback_prompt = (global_block.get("prompt") or global_prompt or "").strip()
     fallback_negative = (
         global_block.get("negativePrompt")
@@ -753,4 +758,5 @@ def build_fl2v_director_plan(
             frozenset(selected_plan_indices) if run_sel is not None else None
         ),
         run_select_enabled=_run_selection_enabled(timeline),
+        audio_mode=normalize_audio_mode(audio_mode) or AUDIO_MODE_GENERATE,
     )

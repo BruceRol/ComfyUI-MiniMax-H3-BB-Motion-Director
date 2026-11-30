@@ -138,33 +138,16 @@ def resolve_continuity_settings(
     enabled_override: bool | None = None,
     overlap_override: int | None = None,
 ) -> tuple[bool, int]:
-    """Read segment continuity flags from timeline JSON (output only; default off).
+    """Resolve the segment-continuity policy from the Renderer widgets (default off).
 
-    The Renderer widgets are authoritative when provided; the JSON is only the legacy
-    fallback for workflows that still carry the old output block.
+    The storyline JSON never carries continuity settings: the Renderer widgets are the
+    only source. The policy applies only when the run really has two or more segments.
     """
     if segment_count < 2:
         return False, 0
-    output = timeline.get("output") or {}
-    enabled = (
-        bool(enabled_override)
-        if enabled_override is not None
-        else (
-            output.get("continuityEnabled") is True
-            or output.get("continuity_enabled") is True
-        )
-    )
-    if not enabled:
+    if not bool(enabled_override):
         return False, 0
-    raw = (
-        overlap_override
-        if overlap_override is not None
-        else (
-            output.get("continuityOverlapFrames")
-            or output.get("continuity_overlap_frames")
-            or DEFAULT_CONTINUITY_OVERLAP
-        )
-    )
+    raw = overlap_override if overlap_override is not None else DEFAULT_CONTINUITY_OVERLAP
     overlap = max(MIN_CONTINUITY_OVERLAP, min(MAX_CONTINUITY_OVERLAP, int(raw)))
     return True, overlap
 

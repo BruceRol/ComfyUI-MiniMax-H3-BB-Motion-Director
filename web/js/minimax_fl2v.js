@@ -25,7 +25,7 @@ import {
     resolveTaskKey,
     roundDurationSec,
 } from "./minimax_gen_timeline.js";
-import { t } from "./minimax_i18n.js?boot=i18n_en_v6";
+import { t } from "./minimax_i18n.js?boot=i18n_en_v7";
 import { resolveFl2vEndpointState } from "./minimax_fl2v_state.mjs";
 
 export const FL2V_STYLES = `
@@ -784,8 +784,8 @@ export function getFl2vOutputSize(editor) {
     let w = parseInt(out.width, 10) || 0;
     let h = parseInt(out.height, 10) || 0;
     if (!(w > 0 && h > 0)) {
-        w = parseInt(editor?.timeline?.width, 10) || parseInt(editor?.widthWidget?.value, 10) || 864;
-        h = parseInt(editor?.timeline?.height, 10) || parseInt(editor?.heightWidget?.value, 10) || 480;
+        w = parseInt(editor?.timeline?.width, 10) || parseInt(editor?.linkedRendererWidget?.("width")?.value, 10) || 864;
+        h = parseInt(editor?.timeline?.height, 10) || parseInt(editor?.linkedRendererWidget?.("height")?.value, 10) || 480;
     }
     w = Math.max(1, w);
     h = Math.max(1, h);

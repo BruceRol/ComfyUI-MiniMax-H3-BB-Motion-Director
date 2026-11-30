@@ -26,16 +26,17 @@ const { mountMixedUI } = await import("../minimax_mixed_ui.mjs");
 const { pickMixedMaterial } = await import("../minimax_mixed_material_picker.mjs");
 
 let pickerCalls = 0;
+// The Editor owns no output widgets: FPS and the canvas are the Renderer's.
+const renderer = { id: 10, widgets: [
+    { name: "fps", value: 24 },
+    { name: "width", value: 864 },
+    { name: "height", value: 480 },
+    { name: "ref_max_size", value: 864 },
+] };
 const editor = {
-    node: {
-        id: 9,
-        widgets: [
-            { name: "frame_rate", value: 24 },
-            { name: "width", value: 864 },
-            { name: "height", value: 480 },
-            { name: "ref_max_size", value: 864 },
-        ],
-    },
+    kind: "editor",
+    node: { id: 9, widgets: [] },
+    linkedRendererWidget: (name) => renderer.widgets.find((widget) => widget.name === name) || null,
     _materialLibraryController: {
         async pick({ type }) {
             pickerCalls += 1;

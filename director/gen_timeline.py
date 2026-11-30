@@ -20,6 +20,7 @@ from .effective_refs import (
     compile_effective_references,
     compile_semantic_prompt,
 )
+from .audio_export import AUDIO_MODE_GENERATE, normalize_audio_mode
 from .context_links import parse_context_link
 
 log = logging.getLogger("ComfyUI-MiniMax-H3-Motion-Director.director.gen")
@@ -376,6 +377,10 @@ def build_gen_director_plan(
     height: int,
     ref_max_size: int,
     motion_context_enabled: bool = True,
+    # Renderer-owned settings: authoritative over the legacy JSON output block.
+    export_mode: str | None = None,
+    resolution_mode: str | None = None,
+    audio_mode: str = AUDIO_MODE_GENERATE,
 ):
     """Build DirectorPlan for generation timeline modes (lazy import avoids cycles)."""
     from .plan import (
@@ -450,7 +455,7 @@ def build_gen_director_plan(
             fixed_height=fh,
         )
     else:
-        out_mode = str(output_block.get("mode") or "long_edge").lower()
+        out_mode = str(resolution_mode or output_block.get("mode") or "long_edge").lower()
         if out_mode not in ("fixed", "long_edge"):
             out_mode = "long_edge"
         src_w, src_h = _resolve_gen_image_source_dims(segment_ranges, global_block, output_block)
@@ -463,7 +468,7 @@ def build_gen_director_plan(
             fixed_height=int(output_block.get("height") or timeline.get("height") or height),
         )
 
-    export_mode = _resolve_export_mode(output_block)
+    export_mode = export_mode or _resolve_export_mode(output_block)
     # Image prompt-batch (t2i/i2i/r2i) always merges to images list; video batch (t2v/i2v/r2v) respects export mode.
     if is_prompt_batch_timeline(timeline, task_key) and not is_video_batch_task_key(task_key):
         export_mode = "all"
@@ -658,7 +663,7 @@ def build_gen_director_plan(
     src_w, src_h = _resolve_gen_image_source_dims(segment_ranges, global_block, output_block)
 
     return DirectorPlan(
-        frame_rate=float(timeline.get("frameRate") or frame_rate or 24),
+        frame_rate=float(frame_rate or 24),
         total_frames=total,
         width=out_w,
         height=out_h,
@@ -677,4 +682,5 @@ def build_gen_director_plan(
         export_mode=export_mode,
         run_indices=_parse_run_selection(timeline, len(segments)),
         run_select_enabled=_run_selection_enabled(timeline),
+        audio_mode=normalize_audio_mode(audio_mode) or AUDIO_MODE_GENERATE,
     )

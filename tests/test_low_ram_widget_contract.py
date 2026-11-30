@@ -30,6 +30,8 @@ def test_low_ram_is_wired_in_the_frontend_performance_group():
     classes = Path("web/js/minimax_director_classes.mjs").read_text(encoding="utf-8")
     perf_block = classes.split("bd_grp_perf: Object.freeze([", 1)[1].split("]", 1)[0]
     assert '"low_ram"' in perf_block
+    output_block = classes.split("bd_grp_output: Object.freeze([", 1)[1].split("]", 1)[0]
+    assert '"audio_mode"' in output_block
     assert 'directorSectionsForNode(node)' in sections
     assert 'low_ram: "low_ram"' in runtime_fix
 
@@ -38,14 +40,14 @@ def test_low_ram_is_wired_in_the_frontend_performance_group():
 
 
 def test_group_header_positions_match_the_renderer_widget_order():
-    # Seeds are storyline content, so there is no seed widget at all: every group
-    # header sits one index earlier than it did while the seed widget existed.
+    # Seeds are storyline content, so there is no seed widget at all. The audio policy lives
+    # in the Output group, so the Performance and Motion Context headers sit after it.
     # The per-kind layout table lives in the classes module; the sampling UI reads it
     # through the resolver instead of keeping its own copy. Only the Renderer has group
     # headers, so it is the only kind with positions to check.
     classes = Path("web/js/minimax_director_classes.mjs").read_text(encoding="utf-8")
     layout = classes.split("DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND", 1)[1].split("});", 1)[0]
-    for expected in ('[1, "Rendering"]', '[6, "Output"]', '[11, "Performance"]', '[14, "Motion Context"]'):
+    for expected in ('[1, "Rendering"]', '[6, "Output"]', '[12, "Performance"]', '[15, "Motion Context"]'):
         assert expected in layout
     sampling = Path("web/js/minimax_sampling_ui.js").read_text(encoding="utf-8")
     assert "directorGroupWidgetLayoutForNode(node)" in sampling

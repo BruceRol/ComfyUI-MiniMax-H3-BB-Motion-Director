@@ -21,7 +21,7 @@ import {
 import {
     directorNodeKind,
     directorPagesForKind,
-} from "./minimax_director_classes.mjs?boot=director_classes_v4";
+} from "./minimax_director_classes.mjs?boot=director_classes_v5";
 import {
     clampTrimSelection,
     createAudioEditHistory,
@@ -70,36 +70,6 @@ function commit(editor, node) {
     editor?.scheduleTimelineSync?.();
     if (typeof editor?._markNodeDirtyLight === "function") editor._markNodeDirtyLight();
     else node?.setDirtyCanvas?.(true, false);
-}
-
-function audioOutputSelect(editor) {
-    return editor?.outAudioMode || editor?.root?.querySelector?.('[data-r="out-audio-mode"]') || null;
-}
-
-function forceGeneratedAudio(editor) {
-    editor.timeline.output = editor.timeline.output || {};
-    editor.timeline.output.audioMode = "generate";
-    const select = audioOutputSelect(editor);
-    if (select) select.value = "generate";
-    editor.updateSegmentContinuityUI?.();
-}
-
-function cleanOldDriveOutput(editor) {
-    const output = editor?.timeline?.output;
-    if (!output) return false;
-    const select = audioOutputSelect(editor);
-    let changed = false;
-    for (const option of Array.from(select?.options || [])) {
-        if (String(option.value) === "drive") { option.remove(); changed = true; }
-    }
-    if (output.audioDrive === true || output.audio_drive === true) {
-        delete output.audioDrive;
-        delete output.audio_drive;
-        output.audioMode = "generate";
-        if (select) select.value = "generate";
-        changed = true;
-    }
-    return changed;
 }
 
 function basename(item, fallback = "Audio") {
@@ -540,7 +510,6 @@ function decorateCard(card, ctx) {
             if (suggested > 0 && suggested + dur <= segmentSec + 0.0005) patch.timelineStart = suggested;
         }
         setAudioRole(timeline, scope, audio.id, patch, options);
-        if (select.value !== AUDIO_ROLE_REFERENCE) forceGeneratedAudio(editor);
         commit(editor, node);
         schedule(node);
     });
@@ -577,7 +546,6 @@ function createCommonRoleRows(host, ctx, commonAudios) {
                 if (suggested > 0 && suggested + dur <= ctx.segmentSec + 0.0005) patch.timelineStart = suggested;
             }
             setAudioRole(ctx.timeline, ctx.scope, audio.id, patch, ctx.options);
-            if (select.value !== AUDIO_ROLE_REFERENCE) forceGeneratedAudio(ctx.editor);
             commit(ctx.editor, ctx.node); schedule(ctx.node);
         };
         const edit = document.createElement("button");
@@ -646,7 +614,6 @@ function renderTimeline(host, ctx) {
                 delete block._mmxPending;
                 if (moved) {
                     setAudioRole(ctx.timeline, ctx.scope, row.assetId, moved, ctx.options);
-                    forceGeneratedAudio(ctx.editor);
                     commit(ctx.editor, ctx.node);
                     schedule(ctx.node);
                 }
@@ -746,8 +713,8 @@ function syncAudioRoleUi(node) {
     const editor = node?._minimaxEditor;
     if (!editor?.timeline || !editor?.root) return false;
     ensureStyle();
-    let changed = cleanOldDriveOutput(editor);
     const key = taskKey(editor);
+    let changed = false;
     if (key === "r2v") changed = syncR2v(editor, node) || changed;
     else if (key === "rv2v") changed = syncRv2v(editor, node) || changed;
     else editor.root.querySelectorAll(`.${PANEL_CLASS},.mmx-audio-common-roles`).forEach((el) => el.remove());

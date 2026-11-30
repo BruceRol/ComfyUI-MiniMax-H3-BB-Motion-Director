@@ -1,7 +1,7 @@
 // MiniMax H3 Motion Director — auto-loaded Material Library extension.
 
 import { app } from "../../scripts/app.js";
-import { directorNodeKind, directorPagesForKind } from "./minimax_director_classes.mjs?boot=director_classes_v4";
+import { directorNodeKind, directorPagesForKind } from "./minimax_director_classes.mjs?boot=director_classes_v5";
 import { mountMaterialLibrary } from "./minimax_material_library_modal.mjs?boot=mixed_global_library_v1";
 
 function isDirectorNode(node) {

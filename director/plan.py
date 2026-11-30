@@ -29,6 +29,7 @@ from ..lib.ref_images import MAX_REFERENCE_IMAGES, REF_IMAGE_KEY_PREFIX
 from ..lib.ref_videos import MAX_REFERENCE_VIDEOS, ref_videos_dict
 from ..lib.image_prep import resolve_output_dimensions
 from ..lib.task_prompts import get_task_prompt_spec, resolve_task_key
+from .audio_export import AUDIO_MODE_GENERATE, normalize_audio_mode, resolve_audio_mode
 from ..lib.video_io import (
     load_reference_video_clip,
     logical_frame_count,
@@ -153,6 +154,8 @@ class DirectorPlan:
     color_reanchor_enabled: bool = False
     spatial_stride: int = 32
     global_ref_audios: list[SegmentRefAudio] = field(default_factory=list)
+    # Export-audio policy, resolved from the Renderer audio_mode widget.
+    audio_mode: str = AUDIO_MODE_GENERATE
 
     @property
     def segment_count(self) -> int:
@@ -569,6 +572,7 @@ def build_director_plan(
     resolution_mode: str | None = None,
     continuity_enabled: bool | None = None,
     continuity_overlap_frames: int | None = None,
+    audio_mode: str = AUDIO_MODE_GENERATE,
 ) -> DirectorPlan:
     timeline: dict = {}
     if timeline_data and timeline_data.strip():
@@ -603,6 +607,9 @@ def build_director_plan(
             width=width,
             height=height,
             ref_max_size=ref_max_size,
+            export_mode=export_mode,
+            resolution_mode=resolution_mode,
+            audio_mode=audio_mode,
         )
     if is_gen_timeline(timeline, task_key_early):
         return build_gen_director_plan(
@@ -615,6 +622,9 @@ def build_director_plan(
             height=height,
             ref_max_size=ref_max_size,
             motion_context_enabled=motion_context_enabled,
+            export_mode=export_mode,
+            resolution_mode=resolution_mode,
+            audio_mode=audio_mode,
         )
 
     frame_map = logical_frame_map(timeline)
@@ -734,7 +744,7 @@ def build_director_plan(
     )
 
     return DirectorPlan(
-        frame_rate=float(timeline.get("frameRate") or frame_rate or 24),
+        frame_rate=float(frame_rate or 24),
         total_frames=total,
         width=out_w,
         height=out_h,
@@ -758,6 +768,7 @@ def build_director_plan(
         continuity_enabled=continuity_enabled_resolved,
         continuity_overlap_frames=continuity_overlap,
         global_ref_audios=global_ref_audios,
+        audio_mode=normalize_audio_mode(audio_mode) or AUDIO_MODE_GENERATE,
     )
 
 
@@ -866,6 +877,7 @@ def plan_summary(plan: DirectorPlan) -> str:
             f"{plan.segment_count} segment(s), {plan.total_frames} frames @ {plan.frame_rate:.2f} fps",
             f"Output: {plan.width}×{plan.height} ({plan.output_mode})",
             f"Global task: {get_task_prompt_spec(plan.global_task_type).label}",
+            f"Audio mode: {resolve_audio_mode(plan)}",
             plan_seed_line(plan),
         ]
         for seg in plan.segments:
@@ -891,6 +903,7 @@ def plan_summary(plan: DirectorPlan) -> str:
         )
     export_label = "Export by segment" if plan.export_mode == "segments" else "Export all"
     lines.append(f"Export mode: {export_label}")
+    lines.append(f"Audio mode: {resolve_audio_mode(plan)}")
     if plan.continuity_enabled:
         from .segment_continuity import resolve_continuity_lock_pixels
 

@@ -8,7 +8,7 @@ import {
 import {
     isDirectorNodeDef,
     storylineWidgetNameForNode,
-} from "./minimax_director_classes.mjs?boot=director_classes_v4";
+} from "./minimax_director_classes.mjs?boot=director_classes_v5";
 import {
     localizedWidgetLabel,
     samplingHeaderText,

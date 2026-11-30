@@ -16,16 +16,20 @@ Object.assign(globalThis, {
 Object.defineProperty(globalThis, "localStorage", { value: dom.window.localStorage, configurable: true });
 window.confirm = () => true;
 
-const { t } = await import("../minimax_i18n.js?boot=i18n_en_v6");
+const { t } = await import("../minimax_i18n.js?boot=i18n_en_v7");
 const { mountMixedUI } = await import("../minimax_mixed_ui.mjs");
 
+// The Editor owns no output widgets: FPS and the canvas are the Renderer's.
+const renderer = { id: 5, widgets: [
+    { name: "fps", value: 24 },
+    { name: "width", value: 864 },
+    { name: "height", value: 480 },
+    { name: "ref_max_size", value: 864 },
+] };
 const editor = {
-    node: { id: 4, widgets: [
-        { name: "frame_rate", value: 24 },
-        { name: "width", value: 864 },
-        { name: "height", value: 480 },
-        { name: "ref_max_size", value: 864 },
-    ] },
+    kind: "editor",
+    node: { id: 4, widgets: [] },
+    linkedRendererWidget: (name) => renderer.widgets.find((widget) => widget.name === name) || null,
 };
 const host = document.createElement("div");
 document.body.appendChild(host);

@@ -36,7 +36,7 @@ const {
     previewUiEntryForNode,
     allDirectorUiEntries,
     clearDirectorUiRegistry,
-} = await import("../minimax_director_classes.mjs?boot=director_classes_v4");
+} = await import("../minimax_director_classes.mjs?boot=director_classes_v5");
 
 // --- kind detection ---------------------------------------------------------
 
@@ -100,8 +100,8 @@ assert.deepEqual(directorGroupWidgetLayoutForNode(editor), []);
 assert.deepEqual(directorGroupWidgetLayoutForNode(renderer), [
     [1, "Rendering"],
     [6, "Output"],
-    [11, "Performance"],
-    [14, "Motion Context"],
+    [12, "Performance"],
+    [15, "Motion Context"],
 ]);
 assert.deepEqual(directorGroupWidgetLayoutForNode({ type: DIRECTOR_CLASSES.postprocess }), []);
 assert.deepEqual(directorGroupWidgetLayoutForNode(preview), []);
@@ -237,7 +237,7 @@ const importers = [
 for (const path of importers) {
     const source = fs.readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
     assert.ok(
-        source.includes("minimax_director_classes.mjs?boot=director_classes_v4"),
+        source.includes("minimax_director_classes.mjs?boot=director_classes_v5"),
         `${path} must import the classes module with the shared cache key`,
     );
     assert.ok(

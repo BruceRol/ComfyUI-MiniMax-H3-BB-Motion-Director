@@ -157,6 +157,7 @@ export const DIRECTOR_SECTION_GROUP_MEMBERS = Object.freeze({
         "export_mode",
         "pix_fmt",
         "crf",
+        "audio_mode",
     ]),
 });
 
@@ -175,14 +176,14 @@ export const DIRECTOR_PUBLIC_OUTPUTS_BY_KIND = Object.freeze({
 export const DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND = Object.freeze({
     editor: Object.freeze([]),
     // Renderer widget order: storyline, Rendering group (canvas, FPS, CFG), Output group
-    // (subdirectory, export mode, pixel format, CRF), Performance, Continuity. Model
-    // connections are slots, so they are not counted here, and the Editor's hidden
+    // (subdirectory, export mode, pixel format, CRF, audio mode), Performance, Continuity.
+    // Model connections are slots, so they are not counted here, and the Editor's hidden
     // task_type / total_frames widgets are not part of this node.
     renderer: Object.freeze([
         [1, "Rendering"],
         [6, "Output"],
-        [11, "Performance"],
-        [14, "Motion Context"],
+        [12, "Performance"],
+        [15, "Motion Context"],
     ]),
     postprocess: Object.freeze([]),
     preview: Object.freeze([]),

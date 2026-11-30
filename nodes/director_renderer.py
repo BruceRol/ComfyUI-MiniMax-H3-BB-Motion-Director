@@ -129,8 +129,8 @@ class BB_MiniMaxH3MotionDirectorRenderer:
         "ReferenceToVideo conditioning, external SAMPLER+SIGMAS (required), and "
         "LTXVSeparateAVLatent decode. The Rendering group is the canvas width and height "
         "(rounded to the 32-px H3 grid), FPS and CFG; the Output group is the "
-        "subdirectory, export mode, pixel format and CRF. Writes one h264 MP4 per clip "
-        "under the output folder and concatenates "
+        "subdirectory, export mode, pixel format, CRF and the audio policy. Writes one "
+        "h264 MP4 per clip under the output folder and concatenates "
         "them into full_video.mp4 in Export all mode. Postprocess and Preview are "
         "optional links; unconnected means OFF."
     )
@@ -152,6 +152,7 @@ class BB_MiniMaxH3MotionDirectorRenderer:
         export_mode="all",
         pix_fmt="yuv420p",
         crf=23,
+        audio_mode="generate",
         clear_vram_between_segments=True,
         low_ram=True,
         motion_context_enabled=True,
@@ -211,6 +212,7 @@ class BB_MiniMaxH3MotionDirectorRenderer:
             resolution_mode="fixed",
             continuity_enabled=motion_context_enabled,
             continuity_overlap_frames=source_overlap_frames,
+            audio_mode=audio_mode,
         )
 
         if bool(getattr(plan, "mixed_mode", False)):

@@ -34,7 +34,7 @@ import {
     rendererNodeForNode,
     storylineWidgetNameForNode,
     unregisterDirectorUi,
-} from "./minimax_director_classes.mjs?boot=director_classes_v4";
+} from "./minimax_director_classes.mjs?boot=director_classes_v5";
 import {
     CUSTOM_ASPECT_RATIO,
     DEFAULT_ASPECT_RATIO,
@@ -157,7 +157,7 @@ import {
     aspectDisplayLabel,
     t,
     taskDisplayLabel,
-} from "./minimax_i18n.js?boot=i18n_en_v6";
+} from "./minimax_i18n.js?boot=i18n_en_v7";
 import {
     getSamplingConnectionState,
     repairDirectorGroupWidgetWorkflow,
@@ -224,7 +224,6 @@ function normalizeOutputContinuity(output = {}) {
         ...output,
         continuityEnabled: isContinuityEnabled(output),
         continuityOverlapFrames: Math.max(1, Math.min(81, parseInt(rawOverlap, 10) || 9)),
-        audioMode: normalizeAudioMode(output.audioMode ?? output.audio_mode),
     };
 }
 
@@ -400,6 +399,7 @@ const DIRECTOR_WIDGET_LABEL_KEYS = {
     dirname_prefix: "widget.dirnamePrefix",
     pix_fmt: "widget.pixFmt",
     crf: "widget.crf",
+    audio_mode: "widget.audioMode",
 };
 
 const DIRECTOR_WIDGET_TOOLTIP_KEYS = {
@@ -414,6 +414,7 @@ const DIRECTOR_WIDGET_TOOLTIP_KEYS = {
     dirname_prefix: "widget.tooltip.dirnamePrefix",
     pix_fmt: "widget.tooltip.pixFmt",
     crf: "widget.tooltip.crf",
+    audio_mode: "widget.tooltip.audioMode",
 };
 
 const DIRECTOR_GROUP_LABEL_KEYS = {
@@ -1145,7 +1146,10 @@ function refreshDirectorContinuityUi(node, editor = node?._minimaxEditor) {
         sourceBridgeValue: source?.value,
         audioContextEnabled: audio?.value,
         colorReanchorEnabled: color?.value,
-        audioMode: editor?.timeline?.output?.audioMode || "generate",
+        // The audio policy is the Renderer widget, never an Editor setting.
+        audioMode: node.widgets?.find((w) => w.name === "audio_mode")?.value
+            || editor?.linkedRendererWidget?.("audio_mode")?.value
+            || "generate",
     });
     source.value = state.sourceBridgeValue;
     node._mmxContinuityUiState = state;
@@ -2166,7 +2170,6 @@ function parseTimeline(raw, totalFrames, fps, defaultSeed = 0) {
             multiple: MINIMAX_CANVAS_MULTIPLE,
             longEdge: 848, width: 848, height: 480,
             maxExportFrames: 0, exportMode: "all",
-            audioMode: "generate",
             continuityEnabled: false, continuityOverlapFrames: 9,
         },
         runSelectEnabled: false,
@@ -2212,7 +2215,6 @@ function parseTimeline(raw, totalFrames, fps, defaultSeed = 0) {
             height: data.output?.height ?? data.height ?? 480,
             maxExportFrames: data.output?.maxExportFrames ?? data.output?.max_export_frames ?? 0,
             exportMode: data.output?.exportMode ?? data.output?.export_mode ?? "all",
-            audioMode: normalizeAudioMode(data.output?.audioMode ?? data.output?.audio_mode),
             continuityEnabled: data.output?.continuityEnabled ?? data.output?.continuity_enabled,
             continuityOverlapFrames: data.output?.continuityOverlapFrames ?? data.output?.continuity_overlap_frames,
         });
@@ -2445,8 +2447,7 @@ class MiniMaxH3MotionDirectorEditor {
         this.totalFramesWidget = this.widget("total_frames");
         // FPS is a Renderer widget only: the Editor reads the linked Renderer for its
         // stage timecode, so the storyline JSON never carries a frame rate.
-        this.frameRateWidget = this.widget("frame_rate")
-            || (this.kind === "editor" ? linkedRendererWidget(node, "fps") : null);
+        this.frameRateWidget = this.kind === "editor" ? linkedRendererWidget(node, "fps") : null;
         this.taskTypeWidget = this.widget("task_type");
         this.globalPromptWidget = this.widget("global_prompt");
         this.negativePromptWidget = null;
@@ -2527,8 +2528,12 @@ class MiniMaxH3MotionDirectorEditor {
         this.scheduleSettleRender();
     }
 
+    linkedRendererWidget(name) {
+        return linkedRendererWidget(this.node, name);
+    }
+
     isMotionContextEnabled() {
-        const raw = this.widget("motion_context_enabled")?.value;
+        const raw = this.linkedRendererWidget("motion_context_enabled")?.value;
         return !(
             raw === false
             || raw === 0
@@ -2542,8 +2547,8 @@ class MiniMaxH3MotionDirectorEditor {
         const taskKey = resolveTaskKey(
             seg?.taskType || this.timeline?.global?.taskType || this.taskTypeWidget?.value || "",
         );
-        const audioRaw = this.widget("audio_context_enabled")?.value;
-        const sourceRaw = this.widget("source_overlap_frames")?.value;
+        const audioRaw = this.linkedRendererWidget("audio_context_enabled")?.value;
+        const sourceRaw = this.linkedRendererWidget("source_overlap_frames")?.value;
         const hasExplicitI2vImage = !!(
             seg?.genImage?.imageFile || seg?.genImage?.imageB64 || seg?.imageFile
         );
@@ -2555,7 +2560,7 @@ class MiniMaxH3MotionDirectorEditor {
                 || String(audioRaw).trim().toLowerCase() === "false"
                 || String(audioRaw).trim().toLowerCase() === "off"
             ),
-            audioGenerate: normalizeAudioMode(this.timeline?.output?.audioMode) === "generate",
+            audioGenerate: normalizeAudioMode(this.linkedRendererWidget("audio_mode")?.value) === "generate",
             sourceBridgeFrames: Number(sourceRaw) || 0,
             hasExplicitI2vImage: index > 0 && hasExplicitI2vImage,
         });
@@ -3066,14 +3071,6 @@ class MiniMaxH3MotionDirectorEditor {
             </select>
             <label data-i18n="output.fpsLabel" data-i18n-title="tooltip.fps">FPS</label>
             <input type="number" class="bd-num" data-r="timeline-fps" min="1" max="240" step="0.01" value="24" style="width:64px" data-i18n-title="tooltip.timelineFps">
-            <span class="bd-out-audio-wrap hidden" data-r="out-audio-wrap" data-i18n-title="tooltip.audioMode">
-                <label data-i18n="output.audio.label">Audio</label>
-                <select class="bd-select" data-r="out-audio-mode" style="max-width:120px">
-                    <option value="generate" data-i18n="output.audio.generate">Generate audio</option>
-                    <option value="source" data-i18n="output.audio.source">Use source audio</option>
-                    <option value="mute" data-i18n="output.audio.mute">Mute</option>
-                </select>
-            </span>
             <span class="bd-meta" data-r="out-preview">—</span>
             <span class="bd-meta hidden" data-r="out-hint"></span>
             <label data-i18n="output.exportMode.label" data-i18n-title="tooltip.exportMode">Export mode</label>
@@ -3095,14 +3092,13 @@ class MiniMaxH3MotionDirectorEditor {
         this.mainBody.appendChild(outputBar);
         this.outputBarEl = outputBar;
         if (directorNodeKind(this.node) === "editor") {
-            // Resolution, FPS, export mode and the frame cap are the linked Renderer's
-            // widgets: the Editor page keeps only the audio mode and segment continuity.
+            // The Editor owns no output settings: every Output widget belongs to the
+            // linked Renderer, so the page keeps only the duration hint.
             const fields = outputBar.querySelector('[data-r="output-fields"]');
             for (const el of fields ? [...fields.children] : []) {
-                const key = el.dataset?.r;
-                if (key === "out-audio-wrap" || key === "out-preview" || key === "out-hint") continue;
-                el.remove();
+                if (el.dataset?.r !== "out-preview") el.remove();
             }
+            outputBar.querySelector('[data-r="segment-continuity-wrap"]')?.remove();
         }
 
         // Model-result preview lives exclusively on the Output page.
@@ -3315,8 +3311,6 @@ class MiniMaxH3MotionDirectorEditor {
         this.outW = this.root.querySelector('[data-r="out-w"]');
         this.outH = this.root.querySelector('[data-r="out-h"]');
         this.fpsInput = this.root.querySelector('[data-r="timeline-fps"]');
-        this.outAudioWrap = this.root.querySelector('[data-r="out-audio-wrap"]');
-        this.outAudioMode = this.root.querySelector('[data-r="out-audio-mode"]');
         this.outMaxFrames = this.root.querySelector('[data-r="out-max-frames"]');
         this.outExportMode = this.root.querySelector('[data-r="out-export-mode"]');
         this.segmentContinuityWrap = this.root.querySelector('[data-r="segment-continuity-wrap"]');
@@ -3479,22 +3473,6 @@ class MiniMaxH3MotionDirectorEditor {
         }
         if (this.outMaxFrames) this.outMaxFrames.onchange = () => this.onOutputField("maxExportFrames", +this.outMaxFrames.value);
         if (this.outExportMode) this.outExportMode.onchange = () => this.onOutputField("exportMode", this.outExportMode.value);
-        if (this.outAudioMode) {
-            this.outAudioMode.onchange = () => this.onOutputField("audioMode", this.outAudioMode.value);
-        }
-        if (this.segmentContinuityCb) {
-            this.segmentContinuityCb.onchange = () => {
-                this.onOutputField("continuityEnabled", this.segmentContinuityCb.checked);
-                this.updateSegmentContinuityUI();
-            };
-        }
-        if (this.segmentContinuityOverlap) {
-            const applyOverlap = () => this.onOutputField("continuityOverlapFrames", +this.segmentContinuityOverlap.value);
-            this.segmentContinuityOverlap.onchange = applyOverlap;
-            this.segmentContinuityOverlap.oninput = applyOverlap;
-            this.segmentContinuityOverlap.addEventListener("keydown", (e) => e.stopPropagation());
-            this.segmentContinuityOverlap.addEventListener("keyup", (e) => e.stopPropagation());
-        }
 
         this.genGlobalImg?.addEventListener("click", (e) => { stopDomEvent(e); this.pickGenSrcImage(true); });
         this.genSegImg?.addEventListener("click", (e) => { stopDomEvent(e); this.pickGenSrcImage(false); });
@@ -4047,7 +4025,6 @@ class MiniMaxH3MotionDirectorEditor {
         if (!this.mixedTimeline) this.mixedTimeline = createDefaultMixedTimeline(this);
         this.mixedTimeline = normalizeMixedTimeline(this.mixedTimeline);
         this.mixedTimeline.output = this.mixedTimeline.output || {};
-        this.mixedTimeline.output.audioMode = "generate";
         if (this.node?.id != null) this.mixedTimeline.nodeId = String(this.node.id);
         return this.mixedTimeline;
     }
@@ -4082,7 +4059,6 @@ class MiniMaxH3MotionDirectorEditor {
         const state = this._ensureMixedTimeline();
         syncMixedGlobalsFromWidgets(this, state);
         state.output = state.output || {};
-        state.output.audioMode = "generate";
         if (this.node?.id != null) state.nodeId = String(this.node.id);
         this.mixedTimeline = normalizeMixedTimeline(state);
         return this.mixedTimeline;
@@ -4136,14 +4112,8 @@ class MiniMaxH3MotionDirectorEditor {
         state.height = output.height;
         state.refMaxSize = output.longEdge;
 
-        const setWidget = (name, value) => {
-            const widget = this.widget?.(name) || this.node?.widgets?.find?.((item) => item?.name === name);
-            if (widget && value != null) widget.value = value;
-        };
-        setWidget("frame_rate", state.frameRate ?? 24);
-        setWidget("width", output.width);
-        setWidget("height", output.height);
-        setWidget("ref_max_size", output.longEdge);
+        // Mixed never writes widgets it does not own: the canvas, FPS and the export
+        // settings are the linked Renderer's widgets, and state.output is only the mirror.
         if (this.fpsInput) this.fpsInput.value = String(state.frameRate ?? 24);
         if (this.outAspect) this.outAspect.value = output.aspectRatio;
         if (this.outMp) this.outMp.value = String(output.megapixels);
@@ -4153,7 +4123,6 @@ class MiniMaxH3MotionDirectorEditor {
         if (this.outMode) this.outMode.value = "fixed";
         if (this.outExportMode && output.exportMode) this.outExportMode.value = output.exportMode;
         if (this.outMaxFrames) this.outMaxFrames.value = String(output.maxExportFrames ?? 0);
-        if (this.outAudioMode) this.outAudioMode.value = "generate";
         this.updateOutputModeUI?.();
         this.updateOutputPreview?.();
     }
@@ -4185,11 +4154,8 @@ class MiniMaxH3MotionDirectorEditor {
             || this.root?.querySelector?.('[data-r="segment-continuity-wrap"]');
         const common = this.r2vCommonToggle
             || this.root?.querySelector?.('[data-a="r2v-common-toggle"]');
-        const audio = this.outAudioWrap
-            || this.root?.querySelector?.('[data-r="out-audio-wrap"]');
         continuity?.classList?.toggle("hidden", !!active);
         common?.classList?.toggle("hidden", !!active);
-        audio?.classList?.toggle("hidden", !!active);
         this.outputBarEl?.classList?.remove("hidden");
         this._mixedPanelHost?.classList?.toggle("hidden", !active);
     }
@@ -4239,7 +4205,6 @@ class MiniMaxH3MotionDirectorEditor {
                     // immediately when segments are added/removed or continuity
                     // state changes instead of waiting for another task switch.
                     refreshDirectorContinuityUi(this.node, this);
-                    this.mixedTimeline.output.audioMode = "generate";
                     if (this.node?.id != null) this.mixedTimeline.nodeId = String(this.node.id);
                     this.scheduleTimelineSync?.();
                     this.updateVideoNameLabel?.();
@@ -4386,7 +4351,6 @@ class MiniMaxH3MotionDirectorEditor {
         const state = this._syncMixedFromSharedWidgets();
         this._normalizeMixedRunSelection();
         state.output = state.output || {};
-        state.output.audioMode = "generate";
         if (this.node?.id != null) state.nodeId = String(this.node.id);
         this.mixedTimeline = normalizeMixedTimeline(state);
         const fallback = this.getDefaultSeed();
@@ -5015,8 +4979,6 @@ class MiniMaxH3MotionDirectorEditor {
             this.outHint.classList.toggle("hidden", !showHint);
             this.outHint.textContent = showHint ? genLayoutHint(this.getTaskKey()) : "";
         }
-        const isVideoEditTask = taskKey === "v2v" || taskKey === "rv2v";
-        this.outAudioWrap?.classList.toggle("hidden", !isVideoEditTask);
         if (this.outExportMode) {
             this.outExportMode.disabled = (isBatch || isFl2v) && !showBatchExport;
             this.outExportMode.classList.toggle("hidden", (isBatch || isFl2v) && !showBatchExport);
@@ -5726,6 +5688,9 @@ class MiniMaxH3MotionDirectorEditor {
 
     getFrameRate() {
         if (this.isMixedMode()) return Math.max(1, Number(this._ensureMixedTimeline().frameRate || 24) || 24);
+        if (this.kind === "editor") {
+            return coerceTimelineFps(this.frameRateWidget?.value ?? 24);
+        }
         return coerceTimelineFps(this.fpsInput?.value ?? this.frameRateWidget?.value ?? this.timeline.frameRate ?? 24);
     }
 
@@ -6060,7 +6025,6 @@ class MiniMaxH3MotionDirectorEditor {
             multiple: MINIMAX_CANVAS_MULTIPLE,
             longEdge: 848, width: 848, height: 480,
             maxExportFrames: 0, exportMode: "all",
-            audioMode: "generate",
             continuityEnabled: false, continuityOverlapFrames: 9,
         };
         // Prefer ResolutionSelector fields; backfill from width/height when missing.
@@ -6097,14 +6061,6 @@ class MiniMaxH3MotionDirectorEditor {
         if (this.outH) this.outH.value = String(out.height ?? 480);
         if (this.outMaxFrames) this.outMaxFrames.value = String(out.maxExportFrames ?? 0);
         if (this.outExportMode) this.outExportMode.value = out.exportMode === "segments" ? "segments" : "all";
-        if (this.outAudioMode) {
-            const am = normalizeAudioMode(out.audioMode);
-            this.outAudioMode.value = am;
-            if (out.audioMode !== am) {
-                out.audioMode = am;
-                this.timeline.output = { ...out };
-            }
-        }
         if (this.segmentContinuityCb) this.segmentContinuityCb.checked = isContinuityEnabled(out);
         if (this.segmentContinuityOverlap) {
             this.segmentContinuityOverlap.value = String(out.continuityOverlapFrames ?? 9);
@@ -6117,6 +6073,9 @@ class MiniMaxH3MotionDirectorEditor {
 
     updateSegmentContinuityUI() {
         // MiniMax H3 Motion Director: segment continuity / SCAIL UI removed.
+        // The Editor has no continuity controls and its output block is a read-only
+        // mirror of the linked Renderer, so it must not change it.
+        if (this.kind === "editor") return;
         if (this.segmentContinuityWrap) {
             this.segmentContinuityWrap.classList.add("hidden");
             this.segmentContinuityWrap.hidden = true;
@@ -6197,6 +6156,9 @@ class MiniMaxH3MotionDirectorEditor {
     }
 
     updateOutputModeUI() {
+        // The Editor owns no output settings: its output bar is the duration hint over the
+        // linked Renderer mirror, so nothing here may recompute that mirror.
+        if (this.kind === "editor") return;
         const taskKey = this.getTaskKey();
         const mixedMode = this.isMixedMode();
         const useSelector = mixedMode || this.isImageBatch() || this.isGenMode() || this.isFl2vMode()
@@ -6231,6 +6193,14 @@ class MiniMaxH3MotionDirectorEditor {
     updateOutputPreview() {
         this.syncOutputFromLinkedRenderer();
         if (!this.outPreview) return;
+        if (this.kind === "editor") {
+            // Resolution, FPS, export mode and the audio policy are the linked Renderer's
+            // widgets, so the Editor shows the duration only.
+            this.outPreview.textContent = t("output.preview.durationOnly", {
+                dur: this.getTimelineDurationSec().toFixed(2),
+            });
+            return;
+        }
         if (this.isImageBatch() && (this.getTaskKey() === "i2i" || this.getTaskKey() === "i2v")) {
             const out = this.timeline.output || {};
             if ((out.mode || "long_edge") === "long_edge") {
@@ -6368,11 +6338,10 @@ class MiniMaxH3MotionDirectorEditor {
                 out.exportMode = value === "segments" ? "segments" : "all";
             } else if (key === "longEdge") {
                 out.longEdge = Math.max(32, Number(value) || 32);
-            } else if (key !== "audioMode" && key !== "mode") {
+            } else if (key !== "mode") {
                 out[key] = value;
             }
 
-            out.audioMode = "generate";
             out.mode = "fixed";
             this.mixedTimeline = normalizeMixedTimeline(state);
             this._applyMixedSharedControls();
@@ -6386,7 +6355,6 @@ class MiniMaxH3MotionDirectorEditor {
             multiple: MINIMAX_CANVAS_MULTIPLE,
             longEdge: 848, width: 848, height: 480,
             maxExportFrames: 0, exportMode: "all",
-            audioMode: "generate",
             continuityEnabled: false, continuityOverlapFrames: 9,
         };
         if (key === "aspectRatio") {
@@ -6434,8 +6402,6 @@ class MiniMaxH3MotionDirectorEditor {
             this.timeline.output.maxExportFrames = Number.isFinite(n) && n > 0 ? n : 0;
         } else if (key === "exportMode") {
             this.timeline.output.exportMode = value === "segments" ? "segments" : "all";
-        } else if (key === "audioMode") {
-            this.timeline.output.audioMode = normalizeAudioMode(value);
         } else if (key === "continuityEnabled") {
             this.timeline.output.continuityEnabled = !!value;
         } else if (key === "continuityOverlapFrames") {
@@ -6504,7 +6470,7 @@ class MiniMaxH3MotionDirectorEditor {
             height: this.timeline.height,
             refMaxSize: this.timeline.refMaxSize,
         }, this.getH3SpatialStride());
-        // Preserve audioMode / aspect / megapixels etc. — do not rebuild a bare object.
+        // Preserve aspect / megapixels etc. — do not rebuild a bare object.
         this.timeline.output = {
             ...prevOut,
             mode: resolved.mode,
@@ -6513,7 +6479,6 @@ class MiniMaxH3MotionDirectorEditor {
             height: resolved.height,
             maxExportFrames: prevOut.maxExportFrames ?? 0,
             exportMode: prevOut.exportMode ?? "all",
-            audioMode: normalizeAudioMode(prevOut.audioMode),
             continuityEnabled: isContinuityEnabled(prevOut),
             continuityOverlapFrames: Math.max(1, Math.min(81,
                 parseInt(prevOut.continuityOverlapFrames ?? 9, 10) || 9)),
@@ -6544,12 +6509,8 @@ class MiniMaxH3MotionDirectorEditor {
         this.timeline.output = this.timeline.output || {
             mode: "long_edge", longEdge: 864, width: 864, height: 480,
             maxExportFrames: 0, exportMode: "all",
-            audioMode: "generate",
             continuityEnabled: false, continuityOverlapFrames: 9,
         };
-        if (this.timeline.output.audioMode == null) {
-            this.timeline.output.audioMode = "generate";
-        }
         if (this.segmentContinuityCb) {
             this.timeline.output.continuityEnabled = !!this.segmentContinuityCb.checked;
         }

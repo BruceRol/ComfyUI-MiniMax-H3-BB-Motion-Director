@@ -40,8 +40,9 @@ Baseline commits: `1798c14` (disk-cache removal), `06db035` (English-only), `72c
   content, and with a single page there is no tab bar (`createDirectorModal` hides navigation when
   `pages.length < 2`).
 - The whole **Output section** is removed from the Editor page (aspect, megapixels, long edge, W/H, mode,
-  FPS, export mode, max frames): those are the linked Renderer's widgets. Only the audio mode and the
-  segment-continuity controls remain, and they write through the link to the Renderer.
+  FPS, export mode, max frames, audio mode): those are the linked Renderer's widgets, so the page keeps only
+  the duration read-out. The Editor never writes a widget it does not own and has no segment-continuity
+  controls.
 - Owns: timeline, segments, per-segment seeds, run selection, media references (filename only),
   `task_type` / `total_frames`.
 - No longer owns: Resolution, FPS, export mode, postprocess settings, preview settings, performance flags,
@@ -54,7 +55,8 @@ Baseline commits: `1798c14` (disk-cache removal), `06db035` (English-only), `72c
   1. `storyline` (STRING, from the Editor)
   2. `model`, `video_vae`, `audio_vae`, `clip`, `sampler`, `sigmas`
   3. **Rendering group**: `width`, `height`, `fps`, `cfg`
-  4. **Output group**: `dirname_prefix`, `export_mode` (`all` / `segments`), `pix_fmt`, `crf`
+  4. **Output group**: `dirname_prefix`, `export_mode` (`all` / `segments`), `pix_fmt`, `crf`, `audio_mode`
+     (`generate` / `source` / `mute`)
   5. **Performance group**: `clear_vram_between_segments`, `low_ram`
   6. **Cross-Segment Continuity group**: `motion_context_enabled`, `context_length`, `source_overlap_frames`, `audio_context_enabled`, `color_reanchor_enabled`
   7. Optional `postprocess` (`BB_MM_H3_POSTPROCESS`) — unconnected ⇒ postprocess/global refine OFF
@@ -64,7 +66,7 @@ Baseline commits: `1798c14` (disk-cache removal), `06db035` (English-only), `72c
   `resolution_mode` widget: execution always uses the fixed canvas and derives `ref_max_size` from the
   snapped width and height.
 - Persisted group layout (model connections are slots, so they are not counted):
-  `[1, "Rendering"]`, `[6, "Output"]`, `[11, "Performance"]`, `[14, "Motion Context"]`.
+  `[1, "Rendering"]`, `[6, "Output"]`, `[12, "Performance"]`, `[15, "Motion Context"]`.
 - Prints the full MP4 paths and the report to the console (already the case).
 
 ### 1.3 `BB_MiniMaxH3MotionDirectorPostprocess`
@@ -415,11 +417,16 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
   asserts the per-kind hidden
   widgets (Editor three, Renderer none, Postprocess the config plus the two model-name combos) and the
   Renderer group layout.
+- Tokens bumped in the audio-mode re-scope: `director_classes_v5` (Renderer Output group gains `audio_mode`,
+  Editor layout `[1,"Rendering"] [6,"Output"] [12,"Performance"] [15,"Motion Context"]`), `i18n_en_v7`
+  (`widget.audioMode`, `widget.tooltip.audioMode`, `output.preview.durationOnly`), `mixed_native_v11` (Mixed
+  reads FPS and the canvas through the linked Renderer).
 - `tests/test_h3_latent_model_scan_ui_contract.py` — reads `minimax_postprocess_ui.mjs`.
 - `tests/test_h3_latent_report_contract.py` — reads `executor_core_legacy.py` report lines.
 - `web/js/tests/minimax_director_module_load.test.mjs`, `minimax_mixed_mode_inputs.test.mjs`,
   `minimax_mixed_browser.test.mjs` need `jsdom` (currently 3 fail — baseline, not regressions). The other 12
-  standalone JS tests pass.
+  standalone JS tests pass. With `jsdom` available, the module-load smoke passes; the two mixed DOM tests still
+  fail because their bare editor stub cannot provide the prompt editor, and they fail identically on `HEAD`.
 - `tests/test_live_preview_delivery.py` (new, untracked) — source-contract tests for the live path: the sampler hook
   entry point, the one-time warnings, the JPEG frame payload, the animation timer, the blob URLs, the boot token,
   and the re-mounted panel replay. It asserts exact strings in `director/preview_manager.py`, `director/progress.py`,
@@ -502,18 +509,19 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
 - [x] A kind with no modal page (the Renderer) never gets an editor instance: `initDirectorEditor` returns null
       when `directorPagesForNode(node)` is empty, and `onNodeCreated` skips the DOM widget host for those kinds.
       The Renderer's widgets are its whole UI.
-- [x] The Editor's Output bar keeps only what the Editor owns (audio mode, segment continuity, the resolution
-      read-out); the Renderer-owned selects and inputs are removed from it, so every `bindEvents` handler for a
-      removed control is guarded (`outMode`, `outLong`, `outW`, `outH`, `fpsInput`, `outMaxFrames`,
-      `outExportMode` can be null on an Editor).
+- [x] The Editor's Output bar keeps only the duration read-out: every Output control belongs to the linked
+      Renderer, so the audio select and the segment-continuity block are no longer part of the shared
+      output-bar template, and every `bindEvents` handler for a control that can be absent on an Editor is
+      guarded (`outMode`, `outLong`, `outW`, `outH`, `fpsInput`, `outMaxFrames`, `outExportMode`).
 - [x] Run events are routed to the panel that owns them, not to an editor instance: `displayUiForEntry(entry)`
       resolves the entry's own inline panel (the Preview node has no editor), and `runStatusOwnerForEntry(entry)`
       resolves the wording through the linked Editor (`editorNodeForNode`), because the run-status text needs a
       timeline. Without an editor the card is written from the event detail. `clearAllDirectorRunStatus` and
       `zz_minimax_director_runtime_fix.js` (`syncOutputUi`) use the same resolution.
-- [ ] Open item: the Editor's audio mode and segment-continuity controls write `timeline.output.*`, which
-      `stripStorylineOutputFields()` removes from the storyline JSON, so they currently reach nothing. They must
-      either write through the link to the linked Renderer's widgets or the Renderer must read them from the JSON.
+- [x] Resolved: the Editor no longer writes `timeline.output.*`. The audio policy is the Renderer's
+      `audio_mode` widget (`director/audio_export.py` treats the widget as the authority and `plan.raw` only as
+      the legacy fallback), the continuity values are read from the Renderer's widgets, and
+      `stripStorylineOutputFields()` keeps the storyline JSON free of output settings.
 - [x] Tests updated in the same change: `tests/test_split_node_contracts.py`,
       `tests/test_low_ram_widget_contract.py`, `tests/test_storyline_seed_contract.py` (boot key),
       `web/js/tests/minimax_director_classes.test.mjs`, `web/js/tests/minimax_postprocess_bootstrap_v12.test.mjs`.
@@ -580,3 +588,4 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
 | 2026-11-29 | 5f Legacy combined node removed (`nodes/director.py`, its registration, every `combined` entry and fallback, the hardcoded `timeline_data` widget name); the continuity facade tolerates a node without `pin_renorm_enabled`; the Renderer's continuity controls no longer depend on a segment count the UI cannot know; 7 tests updated; boot keys `director_classes_v4` / `director_ui_recovery_v20` / `director_ui_v6` | Done, uncommitted — needs a manual ComfyUI run |
 | — | 5d Removals | Not started |
 | — | 5e Frontend/docs/tests | Not started |
+| 2026-11-30 | Audio-mode re-scope: `audio_mode` is a Renderer Output-group widget (the widget is the authority, `plan.raw` is only the legacy fallback), the Editor owns no output settings and its output bar shows the duration only, the Editor keeps no continuity controls, and Mixed / FL2V / image batch read FPS and the canvas through the linked Renderer; boot keys `director_classes_v5` / `i18n_en_v7` / `mixed_native_v11`; tests updated in the same change | Done, uncommitted — needs a manual ComfyUI run |

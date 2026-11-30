@@ -136,10 +136,12 @@ def test_refine_trio_rule_lives_on_the_postprocess_node():
     assert 'config["global_refine"]["latent_upscale_model"]' in postprocess
 
 
-def test_resolution_and_export_mode_are_renderer_widgets_not_storyline_json():
+def test_output_settings_are_renderer_widgets_not_storyline_json():
     common = _read("nodes/director_common.py")
     assert 'EXPORT_MODES = ["all", "segments"]' in common
+    assert 'AUDIO_MODES = ["generate", "source", "mute"]' in common
     assert '"export_mode"' in common
+    assert '"audio_mode"' in common
 
     # The long-edge mode is gone: the Renderer always uses the fixed canvas, so
     # resolution_mode is neither a widget nor storyline JSON, and ref_max_size is derived
@@ -189,7 +191,7 @@ def test_renderer_widget_order_matches_the_frontend_group_layout():
     # and the writer settings.
     assert keys["renderer_render_inputs"] == ["bd_grp_render", "width", "height", "fps", "cfg"]
     assert keys["renderer_output_inputs"] == [
-        "bd_grp_output", "dirname_prefix", "export_mode", "pix_fmt", "crf",
+        "bd_grp_output", "dirname_prefix", "export_mode", "pix_fmt", "crf", "audio_mode",
     ]
 
     classes = _read("web/js/minimax_director_classes.mjs")

@@ -38,35 +38,51 @@ def task_passes_source_audio(task_key: str) -> bool:
     return task_key in {"i2v", "fl2v", "r2v", "v2v", "rv2v"}
 
 
-def resolve_audio_mode(plan) -> str:
+AUDIO_MODE_ALIASES = {
+    "generate": AUDIO_MODE_GENERATE,
+    "generated": AUDIO_MODE_GENERATE,
+    "model": AUDIO_MODE_GENERATE,
+    "source": AUDIO_MODE_SOURCE,
+    "original": AUDIO_MODE_SOURCE,
+    "passthrough": AUDIO_MODE_SOURCE,
+    "mute": AUDIO_MODE_MUTE,
+    "silent": AUDIO_MODE_MUTE,
+    "silence": AUDIO_MODE_MUTE,
+}
+
+
+def normalize_audio_mode(value) -> str:
+    """Map a widget value or a legacy JSON value to generate | source | mute.
+
+    Returns "" for an unknown value so the caller can fall back.
+    """
+    return AUDIO_MODE_ALIASES.get(str(value or "").strip().lower(), "")
+
+
+def resolve_audio_mode(plan, widget_value=None) -> str:
     """Return the task-aware generate | source | mute output mode.
 
     Only v2v/rv2v expose audio-mode selection. Generated AV tasks always use
     model-generated audio, regardless of stale timeline workspace values.
+
+    The Renderer audio_mode widget is authoritative; the timeline JSON is read
+    only as the legacy-workflow fallback.
     """
     task_key = str(getattr(plan, "global_task_key", "") or "").strip().lower()
     if task_key not in VIDEO_EDIT_AUDIO_TASKS:
         return AUDIO_MODE_GENERATE
 
-    raw = str(
+    raw = normalize_audio_mode(widget_value) or normalize_audio_mode(getattr(plan, "audio_mode", ""))
+    if raw:
+        return raw
+
+    legacy = (
         (getattr(plan, "raw", None) or {}).get("audioMode")
         or ((getattr(plan, "raw", None) or {}).get("global") or {}).get("audioMode")
         or ((getattr(plan, "raw", None) or {}).get("output") or {}).get("audioMode")
         or ((getattr(plan, "raw", None) or {}).get("output") or {}).get("audio_mode")
-        or AUDIO_MODE_GENERATE
-    ).strip().lower()
-    aliases = {
-        "generate": AUDIO_MODE_GENERATE,
-        "generated": AUDIO_MODE_GENERATE,
-        "model": AUDIO_MODE_GENERATE,
-        "source": AUDIO_MODE_SOURCE,
-        "original": AUDIO_MODE_SOURCE,
-        "passthrough": AUDIO_MODE_SOURCE,
-        "mute": AUDIO_MODE_MUTE,
-        "silent": AUDIO_MODE_MUTE,
-        "silence": AUDIO_MODE_MUTE,
-    }
-    return aliases.get(raw, AUDIO_MODE_GENERATE)
+    )
+    return normalize_audio_mode(legacy) or AUDIO_MODE_GENERATE
 
 
 def empty_audio_dict(sample_rate: int = SILENT_SAMPLE_RATE) -> dict[str, Any]:

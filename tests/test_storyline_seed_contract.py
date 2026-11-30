@@ -78,12 +78,13 @@ def test_default_storyline_is_v5_and_carries_per_segment_seeds():
         # The global block has no seed: only segments carry one.
         global_block = body.split('"global":', 1)[1].split("}", 1)[0]
         assert '"seed"' not in global_block
-        # Resolution and export mode are Renderer inputs, never storyline content.
+        # Resolution, export mode and the audio policy are Renderer inputs, never storyline content.
         assert '"output"' not in body
+        assert "audioMode" not in body
         assert "liveTaePreview" not in body
 
     # The Mixed root keeps the global block without a seed.
-    assert '"global": {"prompt": global_prompt or "", "audioMode": "generate"}' in common
+    assert '"global": {"prompt": global_prompt or ""}' in common
 
 
 def test_frontend_serializes_the_seed_contract():
@@ -191,7 +192,7 @@ def test_no_frontend_file_still_labels_a_seed_widget():
 
 def test_boot_keys_match_the_modules_changed_by_the_seed_contract():
     timeline = _read("web/js/minimax_timeline.js")
-    assert 'minimax_i18n.js?boot=i18n_en_v6' in timeline
+    assert 'minimax_i18n.js?boot=i18n_en_v7' in timeline
     assert 'minimax_timeline.js?boot=director_ui_recovery_v20' in _read("web/js/minimax_prompt_enhancer.js")
 
     for path in (
@@ -201,7 +202,7 @@ def test_boot_keys_match_the_modules_changed_by_the_seed_contract():
         "web/js/minimax_fl2v.js",
         "web/js/tests/minimax_mixed_mode_inputs.test.mjs",
     ):
-        assert 'minimax_i18n.js?boot=i18n_en_v6' in _read(path), path
+        assert 'minimax_i18n.js?boot=i18n_en_v7' in _read(path), path
 
     # Every importer of the shared Mixed state must use the same cache key.
     for path in (
@@ -210,7 +211,7 @@ def test_boot_keys_match_the_modules_changed_by_the_seed_contract():
         "web/js/minimax_timeline.js",
     ):
         assert 'minimax_mixed_state.mjs?boot=mixed_native_v8' in _read(path), path
-    assert 'minimax_mixed_ui_v2.mjs?boot=mixed_native_v10' in _read("web/js/minimax_mixed_ui.mjs")
+    assert 'minimax_mixed_ui_v2.mjs?boot=mixed_native_v11' in _read("web/js/minimax_mixed_ui.mjs")
     assert 'minimax_mixed_native_inputs.mjs?boot=mixed_native_v10' in _read("web/js/minimax_mixed_ui_v2.mjs")
     assert 'minimax_mixed_i18n.mjs?boot=mixed_i18n_en_v4' in _read("web/js/minimax_mixed_ui_v2.mjs")
 

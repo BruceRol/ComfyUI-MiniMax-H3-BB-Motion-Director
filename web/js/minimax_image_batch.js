@@ -56,7 +56,7 @@ import {
     createR2vCommonPopover,
     renderR2vCommonSections,
 } from "./minimax_r2v_common_popover.mjs";
-import { t } from "./minimax_i18n.js?boot=i18n_en_v6";
+import { t } from "./minimax_i18n.js?boot=i18n_en_v7";
 
 const _players = new WeakMap();
 /** r2v picture grid: 9 slots in 3×3; reveal 3 → 6 → 9. */
@@ -559,6 +559,16 @@ export function ensureImageBatchTimeline(editor) {
     if (!editor.timeline.output.aspectRatio) editor.timeline.output.aspectRatio = DEFAULT_ASPECT_RATIO;
     if (editor.timeline.output.megapixels == null) editor.timeline.output.megapixels = DEFAULT_MEGAPIXELS;
     if (editor.timeline.output.multiple == null) editor.timeline.output.multiple = MINIMAX_CANVAS_MULTIPLE;
+    if (editor.kind === "editor") {
+        // The canvas is the linked Renderer's widget: the batch mirror only reflects it.
+        const width = parseInt(editor.linkedRendererWidget?.("width")?.value, 10);
+        const height = parseInt(editor.linkedRendererWidget?.("height")?.value, 10);
+        if (width > 0 && height > 0) {
+            editor.timeline.output.width = width;
+            editor.timeline.output.height = height;
+            editor.timeline.output.longEdge = Math.max(width, height);
+        }
+    }
     if (!isVideoBatchTask(taskKey)) {
         editor.timeline.output.exportMode = "all";
     }

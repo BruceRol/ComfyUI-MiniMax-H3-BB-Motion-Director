@@ -18,6 +18,13 @@ const STYLE_ID = "mmx-bb-mixed-mode-integrated-styles";
 const CHUNK_BYTES = 8 * 1024 * 1024;
 const CHUNK_THRESHOLD = 80 * 1024 * 1024;
 
+function mixedWidget(editor, name) {
+    // The Editor owns no output widgets: the canvas and FPS come from the linked Renderer.
+    return editor?.linkedRendererWidget?.(name)
+        || editor?.node?.widgets?.find?.((widget) => widget?.name === name)
+        || null;
+}
+
 function ensureStyles() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement("style");
@@ -227,11 +234,10 @@ function canonicalRunSelection(state) {
 }
 
 export function createDefaultMixedTimeline(editor) {
-    const widgets = new Map((editor?.node?.widgets || []).map((widget) => [widget?.name, widget]));
-    const fps = Number(widgets.get("frame_rate")?.value || editor?.timeline?.frameRate || 24) || 24;
-    const width = Number(widgets.get("width")?.value || editor?.timeline?.output?.width || 864) || 864;
-    const height = Number(widgets.get("height")?.value || editor?.timeline?.output?.height || 480) || 480;
-    const refMax = Number(widgets.get("ref_max_size")?.value || editor?.timeline?.output?.longEdge || 864) || 864;
+    const fps = Number(mixedWidget(editor, "fps")?.value || editor?.timeline?.frameRate || 24) || 24;
+    const width = Number(mixedWidget(editor, "width")?.value || editor?.timeline?.output?.width || 864) || 864;
+    const height = Number(mixedWidget(editor, "height")?.value || editor?.timeline?.output?.height || 480) || 480;
+    const refMax = Number(mixedWidget(editor, "ref_max_size")?.value || editor?.timeline?.output?.longEdge || 864) || 864;
     return normalizeMixedTimeline({
         version: 1,
         timelineMode: "mixed",
@@ -242,7 +248,6 @@ export function createDefaultMixedTimeline(editor) {
             height,
             longEdge: refMax,
             exportMode: "all",
-            audioMode: "generate",
         },
         runSelectEnabled: false,
         runSelection: [],
@@ -264,11 +269,10 @@ export function parseOrCreateMixedTimeline(editor) {
 }
 
 export function syncMixedGlobalsFromWidgets(editor, state) {
-    const widgets = new Map((editor?.node?.widgets || []).map((widget) => [widget?.name, widget]));
-    const fps = Number(widgets.get("frame_rate")?.value || state.frameRate || 24) || 24;
-    const width = Number(widgets.get("width")?.value || state.output?.width || state.width || 864) || 864;
-    const height = Number(widgets.get("height")?.value || state.output?.height || state.height || 480) || 480;
-    const refMax = Number(widgets.get("ref_max_size")?.value || state.output?.longEdge || state.refMaxSize || 864) || 864;
+    const fps = Number(mixedWidget(editor, "fps")?.value || state.frameRate || 24) || 24;
+    const width = Number(mixedWidget(editor, "width")?.value || state.output?.width || state.width || 864) || 864;
+    const height = Number(mixedWidget(editor, "height")?.value || state.output?.height || state.height || 480) || 480;
+    const refMax = Number(mixedWidget(editor, "ref_max_size")?.value || state.output?.longEdge || state.refMaxSize || 864) || 864;
     state.frameRate = fps;
     state.width = width;
     state.height = height;

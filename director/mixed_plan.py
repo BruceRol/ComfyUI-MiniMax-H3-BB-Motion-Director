@@ -12,6 +12,7 @@ from typing import Any, Mapping
 
 import torch
 
+from .audio_export import AUDIO_MODE_GENERATE, normalize_audio_mode
 from .mixed_schema import (
     backend_task_key,
     dependency_identity,
@@ -114,6 +115,7 @@ def build_mixed_director_plan(
     resolution_mode: str | None = None,
     continuity_enabled: bool | None = None,
     continuity_overlap_frames: int | None = None,
+    audio_mode: str = AUDIO_MODE_GENERATE,
 ):
     """Validate Mixed state and compile it to the existing DirectorPlan model."""
     from ..lib.image_prep import resolve_output_dimensions
@@ -132,10 +134,12 @@ def build_mixed_director_plan(
     from .segment_continuity import resolve_continuity_settings
 
     mixed = _mixed_root(timeline)
-    fps = float(mixed.get("frameRate") or frame_rate or 24.0)
+    # Frame rate is a Renderer widget: the JSON value is only the legacy fallback.
+    fps = float(frame_rate or mixed.get("frameRate") or 24.0)
     normalized = normalize_mixed_segments(mixed.get("segments") or [], fps=fps)
 
     output = mixed.get("output") or {}
+    # Renderer-owned settings are authoritative; the JSON block is the legacy fallback.
     output_mode = str(resolution_mode or output.get("mode") or "fixed").strip().lower()
     if output_mode not in {"fixed", "long_edge"}:
         output_mode = "fixed"
@@ -298,6 +302,7 @@ def build_mixed_director_plan(
         run_select_enabled=_run_selection_enabled(raw),
         continuity_enabled=continuity_enabled_resolved,
         continuity_overlap_frames=continuity_overlap,
+        audio_mode=normalize_audio_mode(audio_mode) or AUDIO_MODE_GENERATE,
     )
     plan.mixed_mode = True
     plan.mixed_schema_version = 1

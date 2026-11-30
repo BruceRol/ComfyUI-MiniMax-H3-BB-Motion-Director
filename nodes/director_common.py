@@ -83,7 +83,6 @@ def default_timeline_json(
             "global": {
                 "taskType": task_type,
                 "prompt": global_prompt,
-                "audioMode": "generate",
                 "refs": [],
                 "refAudios": [],
                 "refVideos": [],
@@ -131,7 +130,7 @@ def _default_mixed_timeline_json(
             "timelineMode": "mixed",
             "runSelectEnabled": False,
             "runSelection": [],
-            "global": {"prompt": global_prompt or "", "audioMode": "generate"},
+            "global": {"prompt": global_prompt or ""},
             "segments": [
                 {
                     "id": "seg_1",
@@ -164,6 +163,7 @@ def prepare_director_plan(
     resolution_mode: str | None = None,
     continuity_enabled: bool | None = None,
     continuity_overlap_frames: int | None = None,
+    audio_mode: str = "generate",
 ):
     from ..director.mixed_plan import build_mixed_director_plan, is_mixed_timeline
 
@@ -199,6 +199,7 @@ def prepare_director_plan(
             resolution_mode=resolution_mode,
             continuity_enabled=continuity_enabled,
             continuity_overlap_frames=continuity_overlap_frames,
+            audio_mode=audio_mode,
         )
         runnable = len(plan.run_indices) if plan.run_indices is not None else len(plan.segments)
         report_director_planning(
@@ -229,6 +230,7 @@ def prepare_director_plan(
         resolution_mode=resolution_mode,
         continuity_enabled=continuity_enabled,
         continuity_overlap_frames=continuity_overlap_frames,
+        audio_mode=audio_mode,
     )
     log.info(plan_summary(plan).replace("\n", " | "))
     return plan
@@ -246,6 +248,7 @@ POSTPROCESS_TYPE = "BB_MM_H3_POSTPROCESS"
 PREVIEW_TYPE = "BB_MM_H3_PREVIEW"
 
 EXPORT_MODES = ["all", "segments"]
+AUDIO_MODES = ["generate", "source", "mute"]
 
 
 def storyline_settings(storyline: str) -> dict:
@@ -436,6 +439,17 @@ def renderer_output_inputs() -> dict:
                 "min": 0,
                 "max": 51,
                 "tooltip": "h264 quality (CRF). Lower is higher quality and larger files.",
+            },
+        ),
+        "audio_mode": (
+            AUDIO_MODES,
+            {
+                "default": "generate",
+                "tooltip": (
+                    "Audio policy of the written MP4. Only v2v / rv2v can honor source "
+                    "or mute; every other task always uses model-generated audio. "
+                    "source falls back to silence when the source has no audio samples."
+                ),
             },
         ),
     }
