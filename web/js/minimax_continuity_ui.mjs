@@ -154,11 +154,6 @@ export function notifyWidgetValueChange(node, widget, nextValue, callbackArgs = 
     return true;
 }
 
-export function toggleBooleanWidgetValue(node, widget, enabled, callbackArgs = []) {
-    if (!enabled || !widget) return false;
-    return notifyWidgetValueChange(node, widget, !boolValue(widget.value), callbackArgs);
-}
-
 export function applyVideoStrategyToWidgets({
     node,
     sourceWidget,

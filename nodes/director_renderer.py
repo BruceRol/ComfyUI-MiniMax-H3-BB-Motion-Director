@@ -129,7 +129,9 @@ class BB_MiniMaxH3MotionDirectorRenderer:
         "ReferenceToVideo conditioning, external SAMPLER+SIGMAS (required), and "
         "LTXVSeparateAVLatent decode. The Rendering group is the canvas width and height "
         "(rounded to the 32-px H3 grid), FPS and CFG; the Output group is the "
-        "subdirectory, export mode, pixel format, CRF and the audio policy. Writes one "
+        "subdirectory, export mode, pixel format, CRF and the audio policy. Latent Scale "
+        "Lock matches only the Motion Context video-latent tail std to the chain baseline. "
+        "Writes one "
         "h264 MP4 per clip under the output folder and concatenates "
         "them into full_video.mp4 in Export all mode. Postprocess and Preview are "
         "optional links; unconnected means OFF."
@@ -160,6 +162,7 @@ class BB_MiniMaxH3MotionDirectorRenderer:
         source_overlap_frames=5,
         audio_context_enabled=True,
         color_reanchor_enabled=False,
+        pin_renorm_enabled=False,
         postprocess=None,
         preview=None,
         unique_id=None,
@@ -239,6 +242,7 @@ class BB_MiniMaxH3MotionDirectorRenderer:
             source_overlap_frames=source_overlap_frames,
             audio_context_enabled=audio_context_enabled,
             color_reanchor_enabled=color_reanchor_enabled,
+            pin_renorm_enabled=pin_renorm_enabled,
             clear_vram_between_segments=clear_vram_between_segments,
             low_ram=low_ram,
             postprocess_config=config,

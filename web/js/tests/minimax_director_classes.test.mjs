@@ -36,7 +36,7 @@ const {
     previewUiEntryForNode,
     allDirectorUiEntries,
     clearDirectorUiRegistry,
-} = await import("../minimax_director_classes.mjs?boot=director_classes_v5");
+} = await import("../minimax_director_classes.mjs?boot=director_classes_v6");
 
 // --- kind detection ---------------------------------------------------------
 
@@ -237,7 +237,7 @@ const importers = [
 for (const path of importers) {
     const source = fs.readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
     assert.ok(
-        source.includes("minimax_director_classes.mjs?boot=director_classes_v5"),
+        source.includes("minimax_director_classes.mjs?boot=director_classes_v6"),
         `${path} must import the classes module with the shared cache key`,
     );
     assert.ok(

@@ -88,10 +88,19 @@ def test_renderer_is_an_output_node_with_no_public_outputs():
     assert '"postprocess": (' in optional and "POSTPROCESS_TYPE," in optional
     assert '"preview": (' in optional and "PREVIEW_TYPE," in optional
 
-    # The Renderer has no settings button and no Results part, and Latent Scale Lock is
-    # not part of its contract.
-    for name in ("bd_grp_sample", "bd_grp_experimental", "pin_renorm"):
+    # The Renderer has no settings button and no Results part, and no sampling, advanced or
+    # experimental group: its widgets are the whole UI. Latent Scale Lock is a Motion Context
+    # widget, so it is part of the Renderer contract and reaches the executor core.
+    for name in ("bd_grp_sample", "bd_grp_experimental", "bd_grp_advanced"):
         assert name not in renderer
+
+    common = _read("nodes/director_common.py")
+    motion = common.split("def renderer_continuity_inputs", 1)[1].split(
+        "def preview_settings_inputs", 1
+    )[0]
+    assert '"pin_renorm_enabled": (' in motion
+    assert "pin_renorm_enabled=False," in renderer
+    assert "pin_renorm_enabled=pin_renorm_enabled," in renderer
 
     # The Editor's hidden storyline widgets are not Renderer inputs: the Renderer reads
     # task_type and total_frames from the JSON it receives.

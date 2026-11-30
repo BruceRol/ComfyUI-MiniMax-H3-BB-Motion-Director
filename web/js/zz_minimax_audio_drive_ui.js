@@ -21,7 +21,7 @@ import {
 import {
     directorNodeKind,
     directorPagesForKind,
-} from "./minimax_director_classes.mjs?boot=director_classes_v5";
+} from "./minimax_director_classes.mjs?boot=director_classes_v6";
 import {
     clampTrimSelection,
     createAudioEditHistory,

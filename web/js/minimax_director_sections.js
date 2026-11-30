@@ -1,15 +1,13 @@
 import { app } from "../../scripts/app.js";
-import { getSamplingConnectionState } from "./minimax_sampling_ui.js";
 import {
     DIRECTOR_SECTION_GROUP_MEMBERS,
     directorSectionsForNode,
     isDirectorNodeDef,
-} from "./minimax_director_classes.mjs?boot=director_classes_v5";
+} from "./minimax_director_classes.mjs?boot=director_classes_v6";
 import {
     localizedWidgetLabel,
-    samplingHeaderText,
     sectionTitle,
-} from "./minimax_director_sections_core.mjs?boot=director_sections_v7";
+} from "./minimax_director_sections_core.mjs?boot=director_sections_v8";
 
 const SYNC_MS = 250;
 const SECTION_GAP = 9;
@@ -27,7 +25,6 @@ const FIXED_LABEL_WIDGETS = Object.freeze([
     "audio_context_enabled",
     "color_reanchor_enabled",
     "pin_renorm_enabled",
-    "mmx_pin_renorm_proxy",
     "mmx_global_refine_proxy",
     "clear_vram_between_segments",
     "low_ram",
@@ -39,31 +36,6 @@ function widgetByName(node, name) {
 
 function allNodeWidgets(node) {
     return [...(node?.widgets || [])];
-}
-
-function rememberVisibility(widget, key) {
-    if (!widget || widget[key]) return;
-    widget[key] = {
-        computeSize: widget.computeSize,
-        hidden: widget.hidden,
-        optionHidden: widget.options?.hidden,
-        display: widget.element?.style?.display ?? "",
-    };
-}
-
-function hideWidget(widget, key = "_mmxSectionHiddenState") {
-    if (!widget) return false;
-    rememberVisibility(widget, key);
-    let changed = widget.hidden !== true || widget.options?.hidden !== true;
-    widget.hidden = true;
-    widget.options = widget.options || {};
-    widget.options.hidden = true;
-    widget.computeSize = () => [0, 0];
-    if (widget.element?.style) {
-        if (widget.element.style.display !== "none") changed = true;
-        widget.element.style.display = "none";
-    }
-    return changed;
 }
 
 function setWidgetLabel(widget, label) {
@@ -88,10 +60,6 @@ function setWidgetLabel(widget, label) {
 function setHeaderLabel(widget, label) {
     if (!widget || !label) return false;
     let changed = setWidgetLabel(widget, label);
-    if (widget._mmxSamplingStatusText !== label) {
-        widget._mmxSamplingStatusText = label;
-        changed = true;
-    }
     if (widget._bdGroupLabel !== label) {
         widget._bdGroupLabel = label;
         changed = true;
@@ -135,14 +103,11 @@ function ensureGapBefore(node, headerName, gapName) {
     return true;
 }
 
-function syncLocalizedLabels(node, samplingState) {
+function syncLocalizedLabels(node) {
     let changed = false;
 
     for (const section of directorSectionsForNode(node)) {
-        const label = section === "bd_grp_sample"
-            ? samplingHeaderText(samplingState)
-            : sectionTitle(section);
-        changed = setHeaderLabel(widgetByName(node, section), label) || changed;
+        changed = setHeaderLabel(widgetByName(node, section), sectionTitle(section)) || changed;
     }
 
     for (const name of FIXED_LABEL_WIDGETS) {
@@ -241,22 +206,10 @@ function drawDirectorSectionFrames(node, ctx) {
 function syncDirectorSections(node) {
     if (!node || !Array.isArray(node.widgets)) return;
 
-    const samplingState = getSamplingConnectionState(node.inputs || []);
-    let changed = false;
-
-    changed = hideWidget(widgetByName(node, "bd_grp_advanced")) || changed;
-    changed = hideWidget(widgetByName(node, "bd_grp_experimental")) || changed;
-
-    changed = syncLocalizedLabels(node, samplingState) || changed;
+    let changed = syncLocalizedLabels(node);
 
     for (const [headerName, gapName] of GAP_BEFORE) {
         ensureGapBefore(node, headerName, gapName);
-    }
-
-    const signature = samplingState;
-    if (node._mmxSectionSignature !== signature) {
-        node._mmxSectionSignature = signature;
-        changed = true;
     }
 
     if (changed) {

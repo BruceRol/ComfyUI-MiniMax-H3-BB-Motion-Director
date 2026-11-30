@@ -1,5 +1,4 @@
 import { app } from "../../scripts/app.js";
-import { getSamplingConnectionState } from "./minimax_sampling_ui.js";
 import {
     directorGroupCount,
     parseDirectorTimeline,
@@ -8,12 +7,11 @@ import {
 import {
     isDirectorNodeDef,
     storylineWidgetNameForNode,
-} from "./minimax_director_classes.mjs?boot=director_classes_v5";
+} from "./minimax_director_classes.mjs?boot=director_classes_v6";
 import {
     localizedWidgetLabel,
-    samplingHeaderText,
     sectionTitle,
-} from "./minimax_director_sections_core.mjs?boot=director_sections_v7";
+} from "./minimax_director_sections_core.mjs?boot=director_sections_v8";
 import {
     generatedAudioContinuationShouldBeInteractive,
     restoreContinuityWidgetRenderer,
@@ -29,7 +27,6 @@ const LABEL_SOURCE_BY_WIDGET = Object.freeze({
     audio_context_enabled: "audio_context_enabled",
     color_reanchor_enabled: "color_reanchor_enabled",
     pin_renorm_enabled: "pin_renorm_enabled",
-    mmx_pin_renorm_proxy: "mmx_pin_renorm_proxy",
     mmx_global_refine_proxy: "mmx_global_refine_proxy",
     clear_vram_between_segments: "clear_vram_between_segments",
     low_ram: "low_ram",
@@ -61,7 +58,7 @@ function setHeaderLabel(widget, label) {
     if (!widget || !label) return false;
     let changed = setWidgetLabel(widget, label);
 
-    for (const key of ["_mmxSamplingStatusText", "_bdGroupLabel", "value"]) {
+    for (const key of ["_bdGroupLabel", "value"]) {
         if (widget[key] !== label) {
             widget[key] = label;
             changed = true;
@@ -120,15 +117,10 @@ function syncGeneratedAudioContinuation(node) {
 }
 
 function syncLocalizedLabels(node) {
-    const samplingState = getSamplingConnectionState(node?.inputs || []);
     let changed = false;
 
-    changed = setHeaderLabel(
-        widgetByName(node, "bd_grp_sample"),
-        samplingHeaderText(samplingState),
-    ) || changed;
-
     for (const sectionId of [
+        "bd_grp_render",
         "bd_grp_motion",
         "mmx_postprocess_group",
         "bd_grp_perf",

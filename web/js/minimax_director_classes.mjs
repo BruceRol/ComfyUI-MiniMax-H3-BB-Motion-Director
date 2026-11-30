@@ -127,7 +127,6 @@ export const DIRECTOR_SECTION_IDS_BY_KIND = Object.freeze({
 
 // Widget names inside each section frame (header first).
 export const DIRECTOR_SECTION_GROUP_MEMBERS = Object.freeze({
-    bd_grp_sample: Object.freeze(["bd_grp_sample"]),
     bd_grp_motion: Object.freeze([
         "bd_grp_motion",
         "motion_context_enabled",
@@ -136,7 +135,6 @@ export const DIRECTOR_SECTION_GROUP_MEMBERS = Object.freeze({
         "audio_context_enabled",
         "color_reanchor_enabled",
         "pin_renorm_enabled",
-        "mmx_pin_renorm_proxy",
     ]),
     mmx_postprocess_group: Object.freeze([
         "mmx_postprocess_group",
@@ -177,8 +175,10 @@ export const DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND = Object.freeze({
     editor: Object.freeze([]),
     // Renderer widget order: storyline, Rendering group (canvas, FPS, CFG), Output group
     // (subdirectory, export mode, pixel format, CRF, audio mode), Performance, Continuity.
-    // Model connections are slots, so they are not counted here, and the Editor's hidden
-    // task_type / total_frames widgets are not part of this node.
+    // The Continuity frame runs from its header at index 15 through the Latent Scale Lock
+    // widget at index 21, so the layout entry stays 15. Model connections are slots, so they
+    // are not counted here, and the Editor's hidden task_type / total_frames widgets are not
+    // part of this node.
     renderer: Object.freeze([
         [1, "Rendering"],
         [6, "Output"],

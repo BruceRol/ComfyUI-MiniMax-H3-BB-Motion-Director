@@ -11,7 +11,7 @@ import {
     PostprocessConfigStore,
     globalRefineSummary,
     mountPostprocessUI,
-} from "./minimax_postprocess_ui.mjs?boot=postprocess_output_v12";
+} from "./minimax_postprocess_ui.mjs?boot=postprocess_output_v13";
 import { mountOutputUI } from "./minimax_output_ui.mjs?boot=live_results_v10";
 import {
     allDirectorUiEntries,
@@ -34,7 +34,7 @@ import {
     rendererNodeForNode,
     storylineWidgetNameForNode,
     unregisterDirectorUi,
-} from "./minimax_director_classes.mjs?boot=director_classes_v5";
+} from "./minimax_director_classes.mjs?boot=director_classes_v6";
 import {
     CUSTOM_ASPECT_RATIO,
     DEFAULT_ASPECT_RATIO,
@@ -150,18 +150,14 @@ import {
     setWidgetTooltip,
     setWidgetVisibility,
     syncDisabledWidgetState,
-    toggleBooleanWidgetValue,
-} from "./minimax_continuity_ui.mjs?boot=director_ui_v6";
+} from "./minimax_continuity_ui.mjs?boot=director_ui_v7";
 import {
     applyI18nDom,
     aspectDisplayLabel,
     t,
     taskDisplayLabel,
-} from "./minimax_i18n.js?boot=i18n_en_v7";
-import {
-    getSamplingConnectionState,
-    repairDirectorGroupWidgetWorkflow,
-} from "./minimax_sampling_ui.js";
+} from "./minimax_i18n.js?boot=i18n_en_v8";
+import { repairDirectorGroupWidgetWorkflow } from "./minimax_sampling_ui.js";
 import {
     createDirectorModal,
     destroyDirectorModalForHost,
@@ -418,12 +414,10 @@ const DIRECTOR_WIDGET_TOOLTIP_KEYS = {
 };
 
 const DIRECTOR_GROUP_LABEL_KEYS = {
-    bd_grp_sample: "widget.grpSample",
+    bd_grp_render: "widget.grpRender",
     bd_grp_motion: "widget.grpMotion",
     mmx_postprocess_group: "widget.grpPostprocess",
-    bd_grp_advanced: "widget.grpAdvanced",
     bd_grp_perf: "widget.grpPerf",
-    bd_grp_experimental: "widget.grpExperimental",
     bd_grp_output: "widget.grpOutput",
 };
 
@@ -469,7 +463,6 @@ function applyDirectorWidgetLabels(node) {
             if (w.element) w.element.textContent = label;
         }
     }
-    refreshSamplingModeUi(node);
     refreshDirectorContinuityUi(node);
 }
 
@@ -773,22 +766,6 @@ function scheduleContinuityNodeResize(node, editor) {
     });
 }
 
-function togglePinRenormFromContinuityFacade(node, event, pos) {
-    if (!node?._mmxContinuityUiState?.pinRenormControlEnabled) return false;
-    const pin = node.widgets?.find((w) => w.name === "pin_renorm_enabled");
-    if (!pin) return false;
-    const changed = toggleBooleanWidgetValue(
-        node,
-        pin,
-        true,
-        [app.canvas, node, pos, event],
-    );
-    if (!changed) return false;
-    (app.graph ?? app.canvas?.graph)?.change?.();
-    refreshDirectorContinuityUi(node);
-    return true;
-}
-
 function drawDirectorBooleanWidget(ctx, _node, width, y, height = 20) {
     const margin = 10;
     const rowHeight = Math.max(18, Number(height) || 20);
@@ -957,13 +934,13 @@ function installDirectorPostprocessUi(node) {
         const index = node.widgets.indexOf(proxy);
         if (index >= 0) node.widgets.splice(index, 1);
     }
-    const advancedIndex = node.widgets.findIndex((item) => item.name === "bd_grp_advanced");
-    node.widgets.splice(advancedIndex >= 0 ? advancedIndex : node.widgets.length, 0, ...proxies);
+    // The postprocess frame is the Editor panel's only group frame, so its widgets go
+    // at the end of the node widget list.
+    node.widgets.push(...proxies);
 }
 
 const DIRECTOR_TRANSIENT_WIDGETS = new Set([
     "mmx_postprocess_group", "mmx_global_refine_proxy", "mmx_global_refine_summary",
-    "mmx_pin_renorm_proxy",
 ]);
 
 function detachDirectorTransientWidgets(node) {
@@ -1061,52 +1038,25 @@ function restoreDirectorWidgetState(node, serializedNode) {
 }
 
 
-function ensurePinRenormProxy(node, pin) {
-    const existing = node.widgets?.find((w) => w.name === "mmx_pin_renorm_proxy");
-    if (existing) return existing;
-    const proxy = {
-        name: "mmx_pin_renorm_proxy",
-        type: "custom",
-        value: null,
-        serialize: false,
-        options: { serialize: false },
-        computeSize: (width) => [width, 24],
-        _mmxPinBackendWidget: pin,
-    };
-    const contextIndex = (node.widgets || []).findIndex((w) => w.name === "context_length");
-    const insertAt = contextIndex >= 0 ? contextIndex + 1 : (node.widgets?.length || 0);
-    node.widgets.splice(insertAt, 0, proxy);
-    return proxy;
-}
-
 function installDirectorContinuityUi(node) {
     if (!node) return;
     node = continuityUiNodeForNode(node, app.graph ?? app.canvas?.graph) || node;
-    if (node._mmxContinuityUiInstalled) {
-        const pin = node.widgets?.find((w) => w.name === "pin_renorm_enabled");
-        if (pin && !node.widgets?.some((w) => w.name === "mmx_pin_renorm_proxy")) ensurePinRenormProxy(node, pin);
-        return;
-    }
+    if (node._mmxContinuityUiInstalled) return;
     const source = node.widgets?.find((w) => w.name === "source_overlap_frames");
     const audio = node.widgets?.find((w) => w.name === "audio_context_enabled");
     const motion = node.widgets?.find((w) => w.name === "motion_context_enabled");
     const context = node.widgets?.find((w) => w.name === "context_length");
     const color = node.widgets?.find((w) => w.name === "color_reanchor_enabled");
     const pin = node.widgets?.find((w) => w.name === "pin_renorm_enabled");
-    const experimental = node.widgets?.find((w) => w.name === "bd_grp_experimental");
-    if (!source || !audio || !motion || !context || !color) return;
-    const pinProxy = pin ? ensurePinRenormProxy(node, pin) : null;
+    if (!source || !audio || !motion || !context || !color || !pin) return;
     node._mmxContinuityUiInstalled = true;
 
     source.value = normalizeSourceBridgeValue(source.value);
-    for (const widget of [source, audio, motion, context, color, pin].filter(Boolean)) {
+    for (const widget of [source, audio, motion, context, color, pin]) {
         setWidgetVisibility(widget, true);
         captureContinuityRenderer(widget);
     }
     setWidgetVisibility(source, false);
-    setWidgetVisibility(pin, false);
-    setWidgetVisibility(pinProxy, true);
-    setWidgetVisibility(experimental, false);
     installContinuityCallbackGuard(node, motion);
     installContinuityCallbackGuard(node, context);
     installContinuityCallbackGuard(node, audio);
@@ -1126,8 +1076,6 @@ function refreshDirectorContinuityUi(node, editor = node?._minimaxEditor) {
     const context = node.widgets?.find((w) => w.name === "context_length");
     const color = node.widgets?.find((w) => w.name === "color_reanchor_enabled");
     const pin = node.widgets?.find((w) => w.name === "pin_renorm_enabled");
-    const experimental = node.widgets?.find((w) => w.name === "bd_grp_experimental");
-    const pinProxy = node.widgets?.find((w) => w.name === "mmx_pin_renorm_proxy");
     const taskKey = editor?.getTaskKey?.() || resolveTaskKey(
         node.widgets?.find((w) => w.name === "task_type")?.value,
     );
@@ -1164,11 +1112,11 @@ function refreshDirectorContinuityUi(node, editor = node?._minimaxEditor) {
     restoreContinuityRenderer(source);
     restoreContinuityRenderer(audio);
     restoreContinuityRenderer(color);
-    const showPinProxy = state.multiSegment;
+    restoreContinuityRenderer(pin);
     setWidgetVisibility(source, state.showSourceBridge);
-    setWidgetVisibility(pin, false);
-    setWidgetVisibility(pinProxy, showPinProxy);
-    setWidgetVisibility(experimental, false);
+    // The Latent Scale Lock is a real widget on the Renderer, so it is shown whenever
+    // the continuity chain can use it, and greyed out when the path is unavailable.
+    setWidgetVisibility(pin, state.multiSegment);
     setWidgetVisibility(
         motion,
         state.showMotionContext || state.showVisualContinuitySelector,
@@ -1188,7 +1136,6 @@ function refreshDirectorContinuityUi(node, editor = node?._minimaxEditor) {
     setContinuityWidgetEnabled(audio, state.audioContextControlEnabled);
     setContinuityWidgetEnabled(color, state.colorReanchorControlEnabled);
     setContinuityWidgetEnabled(pin, state.pinRenormControlEnabled);
-    setContinuityWidgetEnabled(pinProxy, state.pinRenormControlEnabled);
 
     audio.options = audio.options || {};
     motion.options = motion.options || {};
@@ -1231,45 +1178,8 @@ function refreshDirectorContinuityUi(node, editor = node?._minimaxEditor) {
 
     context.label = t("widget.contextLength");
     setWidgetTooltip(context, t("widget.tooltip.contextLength"), node);
-    // The Latent Scale Lock proxy only exists while the node has the backend widget.
-    // The Renderer has neither, so the whole facade block is skipped for it.
-    if (pinProxy) {
-        pinProxy.type = "custom";
-        pinProxy.label = t("widget.pinRenormEnabled");
-        setWidgetTooltip(
-            pinProxy,
-            state.pinRenormControlEnabled
-                ? t("widget.tooltip.pinRenormEnabled")
-                : t("widget.tooltip.pinRenormUnavailable"),
-            node,
-        );
-        pinProxy.draw = function (ctx, drawNode, width, y) {
-            this._mmxPinRenormFacadeBounds = drawContinuityToggle(
-                ctx,
-                width,
-                y,
-                t("widget.pinRenormEnabled"),
-                !!pin.value,
-                !!drawNode._mmxContinuityUiState?.pinRenormControlEnabled,
-            );
-        };
-        pinProxy.mouse = function (event, pos, mouseNode) {
-            if (event.type !== "pointerdown" && event.type !== "mousedown") return false;
-            if (!pointInBounds(pos, this._mmxPinRenormFacadeBounds)) return false;
-            event.preventDefault?.();
-            return togglePinRenormFromContinuityFacade(mouseNode, event, pos);
-        };
-        pinProxy.onClick = function ({ e, node: clickNode, canvas }) {
-            togglePinRenormFromContinuityFacade(
-                clickNode,
-                e,
-                canvas?.graph_mouse || [0, 0],
-            );
-        };
-        installContinuityPointerClick(pinProxy, (event, pos, clickNode) => {
-            togglePinRenormFromContinuityFacade(clickNode, event, pos);
-        });
-    }
+    pin.label = t("widget.pinRenormEnabled");
+    setWidgetTooltip(pin, t("widget.tooltip.pinRenormEnabled"), node);
     color.label = t("widget.colorReanchorEnabled");
     setWidgetTooltip(color, t("widget.tooltip.colorReanchorEnabled"), node);
 
@@ -1326,27 +1236,6 @@ function refreshDirectorContinuityUi(node, editor = node?._minimaxEditor) {
     return state;
 }
 
-function refreshSamplingModeUi(node) {
-    if (!node) return "incomplete";
-    const state = getSamplingConnectionState(node.inputs || []);
-    const statusKey = state === "external"
-        ? "sampling.status.external"
-        : "sampling.status.incomplete";
-    const label = `${t("widget.grpAdvanced")} · ${t(statusKey)}`;
-    const header = node.widgets?.find((widget) => widget?.name === "bd_grp_advanced");
-    if (header) {
-        header._mmxSamplingStatusText = label;
-        header._bdGroupLabel = label;
-        header.value = label;
-        if (header.element) {
-            header.element.textContent = label;
-            header.element.style.borderLeftColor = state === "incomplete" ? "#ff6b6b" : "#7a9cff";
-        }
-    }
-    node.setDirtyCanvas?.(true, true);
-    return state;
-}
-
 function drawGroupHeader(ctx, node, widget_width, y, H, label) {
     const margin = 10;
     const barH = Math.max(18, H - 4);
@@ -1393,8 +1282,9 @@ function makeGroupHeaderWidget(inputName, inputData) {
         _mmxGroupI18nKey: i18nKey || null,
         _bdGroupLabel: label,
         draw(ctx, node, widget_width, y, H) {
-            const text = this._mmxSamplingStatusText
-                || (this._mmxGroupI18nKey ? t(this._mmxGroupI18nKey) : (this._bdGroupLabel || label));
+            const text = this._mmxGroupI18nKey
+                ? t(this._mmxGroupI18nKey)
+                : (this._bdGroupLabel || label);
             const singleMessage = inputName === "bd_grp_motion"
                 ? this._mmxContinuitySingleMessage
                 : "";
@@ -10611,7 +10501,6 @@ app.registerExtension({
         ensureDirectorDomWidgetWidth(node);
         bindDirectorDomWidgetSizing(node, node._minimaxDomWidget);
         initDirectorEditor(node);
-        refreshSamplingModeUi(node);
         node._minimaxEditor?.scheduleRender?.();
     },
     async getCustomWidgets() {
@@ -10705,14 +10594,6 @@ app.registerExtension({
             // Reselect often lands after graph zoom/layout changes — settle redraw
             // fixes thumbs that were stretched from a mismatched canvas CSS box.
             this._minimaxEditor?.scheduleSettleRender?.();
-            return out;
-        };
-
-        const onConnectionsChange = nodeType.prototype.onConnectionsChange;
-        nodeType.prototype.onConnectionsChange = function (...args) {
-            const out = onConnectionsChange?.apply(this, args);
-            refreshSamplingModeUi(this);
-            queueMicrotask(() => refreshSamplingModeUi(this));
             return out;
         };
 

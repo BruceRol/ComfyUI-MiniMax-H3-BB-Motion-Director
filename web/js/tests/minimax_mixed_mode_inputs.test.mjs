@@ -16,7 +16,7 @@ Object.assign(globalThis, {
 Object.defineProperty(globalThis, "localStorage", { value: dom.window.localStorage, configurable: true });
 window.confirm = () => true;
 
-const { t } = await import("../minimax_i18n.js?boot=i18n_en_v7");
+const { t } = await import("../minimax_i18n.js?boot=i18n_en_v8");
 const { mountMixedUI } = await import("../minimax_mixed_ui.mjs");
 
 // The Editor owns no output widgets: FPS and the canvas are the Renderer's.

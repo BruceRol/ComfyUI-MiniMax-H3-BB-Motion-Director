@@ -176,8 +176,9 @@ Consequences to handle:
   `height:100%`, and re-measures with a `MutationObserver` on `hidden` / `class` so conditional fields resize
   the node. In single-host mode the output cards keep a readable minimum height instead of collapsing to the
   single line they show when empty.
-- `getSamplingConnectionState` reads `sampler`/`sigmas` links, which now live on the Renderer. The
-  External/Incomplete status must read the linked Renderer, or move to the Renderer.
+- `getSamplingConnectionState` read `sampler`/`sigmas` links, which now live on the Renderer. Resolved in 5d:
+  the External/Incomplete status is gone with the `bd_grp_sample` header, so the helper and its consumers are
+  deleted rather than moved.
 - HTTP routes are global (not node-keyed); only the prompt-enhance payload echoes `node`. Unchanged.
 
 ---
@@ -312,25 +313,29 @@ Decision for the live path: **no video container at all**.
 
 ## 6. Removals
 
-### 6.1 `bd_grp_experimental` + `pin_renorm_enabled` ("Latent Scale Lock")
+### 6.1 `bd_grp_experimental` group — removed; `pin_renorm_enabled` ("Latent Scale Lock") re-added
 
 What it actually does (`director/motion_context.py: renorm_context_video_latent`): rescales only the cached
 **video** latent tail to a chain-local baseline std, keeping the mean, so statistical scale is matched without
 changing pose/content. Audio and every other stream are returned unchanged. It is fully implemented
-(`executor_core_legacy.py` lines 763-765, 839-841, 924-925, 1016-1026, 1085-1148, 1406-1421), reported in the
-report, and has a frontend proxy widget `mmx_pin_renorm_proxy`. It has **no dedicated test**.
+(`executor_core_legacy.py` report lines and the renorm call), reported in the report, and was only reachable
+through a frontend proxy widget `mmx_pin_renorm_proxy`. It has **no dedicated test**.
 
-It is not dead code, but it is a niche drift-control knob; `Color Re-anchor` already covers color drift.
-Approved to drop. Removal scope:
-- `nodes/director.py` (→ Renderer): widget + `execute` argument.
-- `director/executor_core.py` + `director/executor_core_legacy.py`: arguments, report lines, the renorm call.
-- `director/motion_context.py`: `PIN_RENORM_PIPELINE`, the `pin_renorm_*` dataclass fields,
-  `renorm_context_video_latent`.
-- Frontend: `minimax_director_sections.js` (`FIXED_LABEL_WIDGETS`, group list),
-  `minimax_director_sections_core.mjs` (labels), `zz_minimax_director_runtime_fix.js` (`LABEL_SOURCE_BY_WIDGET`),
-  `DIRECTOR_GROUP_WIDGET_LAYOUT` (the `Experimental` entry and every index after it).
-- `tests/test_low_ram_widget_contract.py` (the `[22, "Experimental"]` assertion and the index test).
-- Example workflow JSON.
+It is not dead code, so the option is **kept**: the backend plumbing was never removed. Upstream exposed it in an
+`Experimental` group; the fork exposes it as a plain widget at the end of the Renderer's Motion Context group,
+labelled "Latent Scale Lock", and the `Experimental` group header itself is gone.
+
+Scope:
+- `nodes/director_common.py`: `renderer_continuity_inputs()` declares `pin_renorm_enabled` (BOOLEAN, default
+  `False`, tooltip); `nodes/director_renderer.py` takes it in `execute()` and forwards it to
+  `execute_director_plan_core`.
+- Frontend: the proxy and its facade are deleted because the real widget exists — `ensurePinRenormProxy`,
+  `togglePinRenormFromContinuityFacade`, the proxy draw/mouse/onClick block, the `DIRECTOR_TRANSIENT_WIDGETS`
+  entry, the `FIXED_LABEL_WIDGETS` proxy entry, `LABEL_SOURCE_BY_WIDGET`, the `DIRECTOR_SECTION_GROUP_MEMBERS`
+  proxy entry, `COPY.widgets`, and the i18n key `widget.tooltip.pinRenormUnavailable`. The real widget is shown
+  for a multi-segment chain and greyed out when the visual handoff path is unavailable.
+- `DIRECTOR_GROUP_WIDGET_LAYOUT_BY_KIND.renderer` keeps the Continuity entry at index 15: the layout table records
+  header positions only, and the frame now runs from index 15 to the Latent Scale Lock widget at index 21.
 
 ### 6.2 `save` block of `DEFAULT_POSTPROCESS_CONFIG`
 
@@ -341,7 +346,16 @@ Approved to drop. Removal scope:
 ### 6.3 `bd_grp_sample` ("Sampling settings") group
 
 No longer needed on the Renderer. The group header and the `DIRECTOR_GROUP_WIDGET_LAYOUT` entry disappear;
-`cfg` stays as a Renderer input and now sits in the **Rendering** group.
+`cfg` stays as a Renderer input and now sits in the **Rendering** group. Everything that existed only to render
+the header status is removed with it: the flat `DIRECTOR_SECTION_IDS` export (no importer), `COPY.samplingStates`,
+`samplingHeaderText()`, `getSamplingConnectionState()` and its `hasLink()` helper, `refreshSamplingModeUi()` and its
+call sites, `widget._mmxSamplingStatusText`, the dead `hideWidget` calls for `bd_grp_advanced` /
+`bd_grp_experimental`, and the i18n keys `widget.grpSample`, `widget.grpAdvanced`, `widget.grpExperimental`,
+`sampling.status.external`, `sampling.status.incomplete`. `DIRECTOR_GROUP_INPUT_NAMES` keeps only the group headers
+the nodes actually declare, and `DIRECTOR_GROUP_LABEL_KEYS` gained `bd_grp_render` (i18n `widget.grpRender`).
+
+`toggleBooleanWidgetValue()` in `minimax_continuity_ui.mjs` is deleted too: its only consumer was the Latent Scale
+Lock facade toggle.
 
 ### 6.4 Legacy combined node (`nodes/director.py`) — done
 
@@ -360,8 +374,9 @@ The single node is gone: the four split nodes are the only node contracts. Remov
 - `zz_minimax_director_runtime_fix.js` reads the storyline widget through
   `storylineWidgetNameForNode(node)` instead of the hardcoded legacy name `timeline_data`, and
   `minimax_timeline.js` reports the widget change with the same resolver.
-- `installDirectorContinuityUi` no longer requires `pin_renorm_enabled` / `bd_grp_experimental`: the Renderer has
-  neither, so the proxy is created only when the widget exists.
+- `installDirectorContinuityUi` no longer required `pin_renorm_enabled` / `bd_grp_experimental`: the Renderer had
+  neither, so the proxy was created only when the widget existed. Superseded by 5d — the Renderer now declares the
+  widget, the guard requires it, and the proxy is gone.
 - The continuity UI no longer depends on a segment count the node cannot know. `resolveContinuityUiState` takes
   `segmentCountKnown`: the Renderer has no segment list while editing, so `refreshDirectorContinuityUi` passes
   `false` when there is no live Editor instance and every continuity control stays visible and usable
@@ -524,13 +539,21 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
       `stripStorylineOutputFields()` keeps the storyline JSON free of output settings.
 - [x] Tests updated in the same change: `tests/test_split_node_contracts.py`,
       `tests/test_low_ram_widget_contract.py`, `tests/test_storyline_seed_contract.py` (boot key),
-      `web/js/tests/minimax_director_classes.test.mjs`, `web/js/tests/minimax_postprocess_bootstrap_v12.test.mjs`.
+      `web/js/tests/minimax_director_classes.test.mjs`, `web/js/tests/minimax_postprocess_bootstrap_v13.test.mjs`.
 
 ### 5d — Removals
-- [ ] `bd_grp_experimental` + `pin_renorm_enabled` (full scope in §6.1).
-- [ ] `save` block of `DEFAULT_POSTPROCESS_CONFIG` (§6.2).
-- [ ] `bd_grp_sample` group header (§6.3).
-- [ ] `seedControlModeFromWidgets` / `SEED_CONTROL_MODES`.
+- [x] `bd_grp_experimental` group header. `pin_renorm_enabled` ("Latent Scale Lock") is **re-added** as a plain
+      Motion Context widget on the Renderer, and the `mmx_pin_renorm_proxy` facade is deleted (§6.1).
+- [x] `save` block of `DEFAULT_POSTPROCESS_CONFIG` (§6.2).
+- [x] `bd_grp_sample` group header and the whole sampling-status UI (§6.3).
+- [x] `seedControlModeFromWidgets` / `SEED_CONTROL_MODES` — verified gone (deleted with the per-segment seed work,
+      no consumer left in `web/js` or `tests`).
+- [x] Tests updated in the same change: `tests/test_split_node_contracts.py` (now asserts `pin_renorm_enabled` is
+      part of the Renderer contract while the dead group headers stay absent),
+      `tests/test_storyline_seed_contract.py` (boot keys), `web/js/tests/minimax_director_classes.test.mjs`
+      (boot key).
+- [ ] Needs a manual ComfyUI run: the Latent Scale Lock widget must appear inside the Motion Context frame,
+      greyed out for a single-segment chain.
 
 ### 5e — Frontend + docs + tests
 - [x] Class constants: no hardcoded `DIRECTOR_CLASS` left in `web/js` — every consumer asks
@@ -586,6 +609,6 @@ instead of a single `DIRECTOR_CLASS`, and keep the plugin name `ComfyUI.BB_MiniM
 | 2026-11-28 | 5b UI ownership: `minimax_director_classes.mjs` (kinds, per-kind tables, graph resolvers, node_id UI registry), per-node modal pages, single-container output UI, kind-aware sections/outputs/layout, event routing, editor run-status getters, boot keys bumped, new JS contract test | Done, uncommitted — needs a manual ComfyUI run |
 | — | 5c Node files | Not started |
 | 2026-11-29 | 5f Legacy combined node removed (`nodes/director.py`, its registration, every `combined` entry and fallback, the hardcoded `timeline_data` widget name); the continuity facade tolerates a node without `pin_renorm_enabled`; the Renderer's continuity controls no longer depend on a segment count the UI cannot know; 7 tests updated; boot keys `director_classes_v4` / `director_ui_recovery_v20` / `director_ui_v6` | Done, uncommitted — needs a manual ComfyUI run |
-| — | 5d Removals | Not started |
+| 2026-11-30 | 5d Removals: `bd_grp_sample` and the whole sampling-status UI (flat `DIRECTOR_SECTION_IDS`, `samplingHeaderText`, `getSamplingConnectionState`, `refreshSamplingModeUi`, `_mmxSamplingStatusText`, dead `hideWidget` calls, dead i18n keys), the `mmx_pin_renorm_proxy` facade and `toggleBooleanWidgetValue`, the postprocess `save` block; `pin_renorm_enabled` re-added as a Renderer Motion Context widget; `DIRECTOR_GROUP_LABEL_KEYS` now lists only real group names and gained `bd_grp_render`; boot keys `director_classes_v6` / `director_sections_v8` / `i18n_en_v8` / `director_ui_v7` / `postprocess_output_v13` | Done, uncommitted — needs a manual ComfyUI run |
 | — | 5e Frontend/docs/tests | Not started |
 | 2026-11-30 | Audio-mode re-scope: `audio_mode` is a Renderer Output-group widget (the widget is the authority, `plan.raw` is only the legacy fallback), the Editor owns no output settings and its output bar shows the duration only, the Editor keeps no continuity controls, and Mixed / FL2V / image batch read FPS and the canvas through the linked Renderer; boot keys `director_classes_v5` / `i18n_en_v7` / `mixed_native_v11`; tests updated in the same change | Done, uncommitted — needs a manual ComfyUI run |

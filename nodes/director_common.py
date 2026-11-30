@@ -456,7 +456,7 @@ def renderer_output_inputs() -> dict:
 
 
 def renderer_continuity_inputs() -> dict:
-    """Cross-Segment Continuity group. Latent Scale Lock is not part of the Renderer."""
+    """Cross-Segment Continuity group, including the Latent Scale Lock option."""
     return {
         "bd_grp_motion": ("BDGROUP", {"default": "Motion Context"}),
         "motion_context_enabled": (
@@ -515,6 +515,18 @@ def renderer_continuity_inputs() -> dict:
                 "tooltip": (
                     "Re-anchor incoming Motion Context color statistics to a "
                     "stable reference to reduce cumulative color drift."
+                ),
+            },
+        ),
+        "pin_renorm_enabled": (
+            "BOOLEAN",
+            {
+                "default": False,
+                "tooltip": (
+                    "Match only the previous video latent tail std to the first "
+                    "handoff baseline of this visual chain. Audio, source video, "
+                    "Picture refs, and RGB Color Re-anchor are untouched. "
+                    "Off by default."
                 ),
             },
         ),

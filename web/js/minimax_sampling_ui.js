@@ -1,36 +1,26 @@
 // Seeds are storyline content: the Editor writes them into the JSON, so there is no
 // per-run seed-control widget (control_after_generate) on the node.
 
-import { directorGroupWidgetLayoutForNode, isDirectorNode } from "./minimax_director_classes.mjs?boot=director_classes_v5";
+import { directorGroupWidgetLayoutForNode, isDirectorNode } from "./minimax_director_classes.mjs?boot=director_classes_v6";
 
-function hasLink(input) {
-    return input?.link !== null && input?.link !== undefined;
-}
-
-// Sampling is external-only: the Director has no internal sampler, so both the
-// SAMPLER and SIGMAS sockets must be connected for the node to run.
-export function getSamplingConnectionState(inputs = []) {
-    const sampler = inputs.find((input) => input?.name === "sampler");
-    const sigmas = inputs.find((input) => input?.name === "sigmas");
-    if (hasLink(sampler) && hasLink(sigmas)) return "external";
-    return "incomplete";
-}
-
+// Group headers the Director nodes declare. When the frontend extension is not loaded
+// during a graph load, ComfyUI can persist these headers as input sockets instead of
+// widgets, so those sockets must be removed before node construction. Only the groups
+// a node declares are listed: there is no sampling, advanced or experimental group.
 const DIRECTOR_GROUP_INPUT_NAMES = new Set([
-    "bd_grp_sample",
+    "bd_grp_render",
     "bd_grp_motion",
-    "bd_grp_advanced",
     "bd_grp_perf",
-    "bd_grp_experimental",
     "bd_grp_output",
 ]);
 
-// Current Director widget serialization order. BDBROUP widgets are real widgets
+// Current Director widget serialization order. BDGROUP widgets are real widgets
 // when the frontend extension is loaded. If the extension fails during a graph
 // load, ComfyUI can persist them as input sockets instead, shifting every later
-// widget value by one slot. Repair that graph shape before node construction.
-// Only groups followed by a numeric/boolean widget can be repaired, so the Output
-// group (followed by the string dirname_prefix) is intentionally not listed.
+// widget value by one slot. Repair that graph shape before node construction:
+// every group value is a string, so a slot holding a non-string is a missing group.
+// The Output group is followed by the string dirname_prefix, so a missing Output
+// slot can only be detected from the values before it.
 // There is no seed widget at all: seeds are storyline content owned by the Editor,
 // one fixed value per segment, so nothing here can shift a seed slot.
 function isDirectorWorkflowNode(node) {
@@ -54,8 +44,9 @@ function restoreMissingDirectorGroupWidgetValues(node) {
     if (!Array.isArray(values)) return 0;
     let inserted = 0;
     for (const [index, fallback] of directorGroupWidgetLayoutForNode(node)) {
-        // Every BDBROUP value is a string; the widget immediately following each
-        // group is numeric/boolean. This makes a missing group slot unambiguous.
+        // Every group value is a string, so a slot holding a non-string is a
+        // missing group. The check is unambiguous for the groups followed by a
+        // numeric or boolean widget.
         if (index <= values.length && typeof values[index] !== "string") {
             values.splice(index, 0, fallback);
             inserted += 1;
