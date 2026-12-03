@@ -115,18 +115,24 @@ def pad_frames_to_canvas(
     *,
     fill: float = 0.5,
 ) -> torch.Tensor:
-    """Center-pad a frame sequence onto a fixed canvas (letterbox)."""
+    """Center-pad a frame sequence onto a fixed canvas (letterbox).
+
+    Frames larger than the canvas are center-cropped, not top-left cropped: the copy
+    region is the overlap of the source and canvas boxes, both centered.
+    """
     if frames.ndim != 4:
         raise ValueError("frames must be [F, H, W, C]")
     f, h, w, c = frames.shape
     if h == height and w == width:
         return frames
     out = torch.full((f, height, width, c), fill, dtype=frames.dtype, device=frames.device)
+    src_y0 = max(0, (h - height) // 2)
+    src_x0 = max(0, (w - width) // 2)
     y0 = max(0, (height - h) // 2)
     x0 = max(0, (width - w) // 2)
-    copy_h = min(h, height - y0)
-    copy_w = min(w, width - x0)
-    out[:, y0 : y0 + copy_h, x0 : x0 + copy_w, :] = frames[:, :copy_h, :copy_w, :]
+    copy_h = min(h - src_y0, height - y0)
+    copy_w = min(w - src_x0, width - x0)
+    out[:, y0 : y0 + copy_h, x0 : x0 + copy_w, :] = frames[:, src_y0 : src_y0 + copy_h, src_x0 : src_x0 + copy_w, :]
     return out
 
 
