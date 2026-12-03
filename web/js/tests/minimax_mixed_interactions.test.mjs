@@ -46,4 +46,13 @@ assert.deepEqual(
   'legacy state without runSelection keeps its existing migration behavior',
 );
 
+assert.deepEqual(
+  preserveExplicitEmptyRunSelection(
+    { version: 1, task: 'mixed', segments: [{ id: 'm1', selected: false }, { id: 'm2', selected: false }] },
+    { timelineMode: 'mixed', runSelectEnabled: true, runSelection: [0, 1] },
+  ).runSelection,
+  [],
+  'storyline v1 must preserve an all-deselected Selective Run selection',
+);
+
 console.log('mixed interaction tests passed');

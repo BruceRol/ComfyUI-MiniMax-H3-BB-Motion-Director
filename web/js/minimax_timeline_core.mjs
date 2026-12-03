@@ -35,6 +35,9 @@ export function directorGroupCount(timeline, mode) {
     if (task === "fl2v" && Array.isArray(data.shots) && data.shots.length) {
         return Math.max(1, data.shots.length);
     }
+    if (task === "fl2v" && Array.isArray(data.groups) && data.groups.length) {
+        return Math.max(1, data.groups.length);
+    }
     if (Array.isArray(data.segments) && data.segments.length) {
         return Math.max(1, data.segments.length);
     }

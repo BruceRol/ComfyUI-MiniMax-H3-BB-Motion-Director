@@ -50,13 +50,15 @@ export function autoScrollDelta(pointerX, rect, { threshold = 56, step = 32 } = 
 
 export function preserveExplicitEmptyRunSelection(raw = {}, normalized = {}) {
   const out = normalized && typeof normalized === 'object' ? normalized : {};
-  if (
-    raw && typeof raw === 'object'
-    && String(raw.timelineMode || '').toLowerCase() === 'mixed'
-    && raw.runSelectEnabled === true
-    && Array.isArray(raw.runSelection)
-    && raw.runSelection.length === 0
-  ) {
+  if (!raw || typeof raw !== 'object') return out;
+  const task = String(raw.task || raw.timelineMode || '').toLowerCase();
+  if (task !== 'mixed') return out;
+  const rows = Array.isArray(raw.segments) ? raw.segments : [];
+  // Storyline v1 marks only the rows that do not run, so an all-false storyline is the
+  // same state as an explicitly empty legacy selection.
+  const explicitEmpty = rows.length > 0 && rows.every((row) => row?.selected === false);
+  const legacyEmpty = raw.runSelectEnabled === true && Array.isArray(raw.runSelection) && raw.runSelection.length === 0;
+  if (explicitEmpty || legacyEmpty) {
     out.runSelectEnabled = true;
     out.runSelection = [];
   }

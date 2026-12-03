@@ -166,6 +166,7 @@ def prepare_director_plan(
     audio_mode: str = "generate",
 ):
     from ..director.mixed_plan import build_mixed_director_plan, is_mixed_timeline
+    from ..director.storyline_v1 import expand_storyline_v1, is_storyline_v1
 
     task_key_requested = resolve_task_key(task_type)
     if not timeline_data or not timeline_data.strip():
@@ -184,6 +185,10 @@ def prepare_director_plan(
         timeline_obj = json.loads(timeline_data)
     except json.JSONDecodeError as exc:
         raise ValueError(f"Invalid timeline_data JSON: {exc}") from exc
+
+    if is_storyline_v1(timeline_obj):
+        timeline_obj = expand_storyline_v1(timeline_obj, frame_rate=frame_rate)
+        timeline_data = json.dumps(timeline_obj, ensure_ascii=False)
 
     if is_mixed_timeline(timeline_obj, task_key_requested):
         plan = build_mixed_director_plan(
@@ -251,13 +256,16 @@ EXPORT_MODES = ["all", "segments"]
 AUDIO_MODES = ["generate", "source", "mute"]
 
 
-def storyline_settings(storyline: str) -> dict:
+def storyline_settings(storyline: str, frame_rate: float = 24.0) -> dict:
     """The storyline values the plan builder still needs as fallbacks.
 
-    They are Editor-owned storyline content (``global.taskType``, ``global.prompt``,
-    ``totalFrames``). Resolution, frame rate, export mode and the performance flags are
-    never read from the JSON: they are Renderer widgets.
+    Storyline v1 carries ``task`` and the per-segment durations; expanding it rebuilds
+    ``global.taskType`` and ``totalFrames`` on the H3 frame grid. Resolution, frame rate,
+    export mode and the performance flags are never read from the JSON: they are Renderer
+    widgets.
     """
+    from ..director.storyline_v1 import expand_storyline_v1, is_storyline_v1
+
     raw = str(storyline or "").strip()
     try:
         obj = json.loads(raw) if raw else {}
@@ -265,6 +273,8 @@ def storyline_settings(storyline: str) -> dict:
         raise ValueError(f"Invalid storyline JSON: {exc}") from exc
     if not isinstance(obj, dict):
         raise ValueError("Invalid storyline JSON: expected an object.")
+    if is_storyline_v1(obj):
+        obj = expand_storyline_v1(obj, frame_rate=frame_rate)
 
     global_block = obj.get("global")
     if not isinstance(global_block, dict):
@@ -343,12 +353,11 @@ def storyline_input() -> dict:
 
 
 def editor_storyline_ui_inputs() -> dict:
-    """The Editor's hidden widgets: the Generation page writes them into the JSON.
+    """The Editor's hidden widgets: they restore a saved workflow, they are not read at execution.
 
-    ``task_type`` and ``total_frames`` are storyline content (``global.taskType`` and
-    ``totalFrames``) kept as widgets so a saved workflow restores them. The node body hides
-    both, and they are not part of the Renderer's contract: the Renderer reads them from
-    the JSON.
+    Storyline v1 writes the task as ``task`` and derives the total from the segment
+    durations, so neither value comes from a widget any more. Both are kept so legacy v5
+    workflows still restore them, and the node body hides them.
     """
     combo_options, combo_meta = task_type_combo_options()
     return {

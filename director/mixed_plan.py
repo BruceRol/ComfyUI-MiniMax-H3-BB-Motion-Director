@@ -30,6 +30,8 @@ def is_mixed_timeline(timeline: Mapping[str, Any] | None, task_key: str = "") ->
         return False
     if str(timeline.get("timelineMode") or "").strip().lower() == "mixed":
         return True
+    if str(timeline.get("task") or "").strip().lower() == "mixed":
+        return True
     nested = timeline.get("mixedTimeline")
     return isinstance(nested, Mapping) and str(nested.get("timelineMode") or "mixed").lower() == "mixed"
 

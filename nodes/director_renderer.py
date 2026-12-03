@@ -192,12 +192,12 @@ class BB_MiniMaxH3MotionDirectorRenderer:
         # report events are keyed by that node's id, so they reach the UI that shows them.
         display_node_id = str(preview_payload.get("node_id") or "") or str(unique_id or "")
 
-        settings = storyline_settings(storyline)
         canvas_width, canvas_height = resolve_h3_canvas(width, height, stride=H3_SPATIAL_STRIDE)
         try:
             frame_rate = float(fps) or 24.0
         except (TypeError, ValueError):
             frame_rate = 24.0
+        settings = storyline_settings(storyline, frame_rate=frame_rate)
         plan = prepare_director_plan(
             timeline_data=str(storyline or ""),
             task_type=settings["task_type"],

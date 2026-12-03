@@ -1,0 +1,906 @@
+{
+  "id": "6c2634a3-7513-4102-831d-7d7ef65f6e2b",
+  "revision": 0,
+  "last_node_id": 60,
+  "last_link_id": 121,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "VAELoader",
+      "pos": [
+        2607.6011371320014,
+        -199.94495227520355
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            115
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "min_max\\minimax_h3_video_vae_fp16.safetensors"
+      ],
+      "widgets_values_named": {
+        "vae_name": "min_max\\minimax_h3_video_vae_fp16.safetensors"
+      }
+    },
+    {
+      "id": 2,
+      "type": "VAELoader",
+      "pos": [
+        2610.857617163138,
+        -93.14865864297911
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            116
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "min_max\\minimax_h3_audio_vae_fp32.safetensors"
+      ],
+      "widgets_values_named": {
+        "vae_name": "min_max\\minimax_h3_audio_vae_fp32.safetensors"
+      }
+    },
+    {
+      "id": 3,
+      "type": "UNETLoader",
+      "pos": [
+        1844.8931266575119,
+        -575.9101246410821
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            14
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "UNETLoader"
+      },
+      "widgets_values": [
+        "min_max\\minimaxH3INT8INT4_ref2vaINT8Pruned.safetensors",
+        "default"
+      ],
+      "widgets_values_named": {
+        "unet_name": "min_max\\minimaxH3INT8INT4_ref2vaINT8Pruned.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    {
+      "id": 5,
+      "type": "CLIPLoader",
+      "pos": [
+        2610.217249092923,
+        59.12906843839861
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            117
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": [
+        "min_max\\qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+        "minimax",
+        "default"
+      ],
+      "widgets_values_named": {
+        "clip_name": "min_max\\qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+        "type": "minimax",
+        "device": "default"
+      }
+    },
+    {
+      "id": 7,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        1850.5039399250923,
+        -407.77690863461635
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 14
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "LoraLoaderModelOnly"
+      },
+      "widgets_values": [
+        "min_max\\pika_h3_flex_ref2va_v1_bf16.safetensors",
+        1
+      ],
+      "widgets_values_named": {
+        "lora_name": "min_max\\pika_h3_flex_ref2va_v1_bf16.safetensors",
+        "strength_model": 1
+      }
+    },
+    {
+      "id": 8,
+      "type": "KSamplerSelect",
+      "pos": [
+        2605.770830224056,
+        214.85347575538938
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "SAMPLER",
+          "type": "SAMPLER",
+          "links": [
+            118
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "KSamplerSelect"
+      },
+      "widgets_values": [
+        "lcm"
+      ],
+      "widgets_values_named": {
+        "sampler_name": "lcm"
+      }
+    },
+    {
+      "id": 9,
+      "type": "MiniMaxLowVRAMAttention",
+      "pos": [
+        2186.061334680229,
+        -571.1332649388299
+      ],
+      "size": [
+        318.51666870117185,
+        58
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui-kjnodes",
+        "ver": "aa2b5ea5e7f61b51f5d26d726f23c1d74e951016",
+        "Node name for S&R": "MiniMaxLowVRAMAttention"
+      },
+      "widgets_values": [
+        4
+      ],
+      "widgets_values_named": {
+        "head_chunks": 4
+      }
+    },
+    {
+      "id": 10,
+      "type": "MiniMaxChunkFeedForward",
+      "pos": [
+        2191.2667404430294,
+        -404.82468532791376
+      ],
+      "size": [
+        316.3833374023437,
+        82
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui-kjnodes",
+        "ver": "aa2b5ea5e7f61b51f5d26d726f23c1d74e951016",
+        "Node name for S&R": "MiniMaxChunkFeedForward"
+      },
+      "widgets_values": [
+        2,
+        4096
+      ],
+      "widgets_values_named": {
+        "chunks": 2,
+        "seq_threshold": 4096
+      }
+    },
+    {
+      "id": 11,
+      "type": "CustomSigmas",
+      "pos": [
+        2475.8957584982354,
+        325.6611408892769
+      ],
+      "size": [
+        400,
+        200
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "SIGMAS",
+          "type": "SIGMAS",
+          "links": [
+            119
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui-kjnodes",
+        "ver": "aa2b5ea5e7f61b51f5d26d726f23c1d74e951016",
+        "Node name for S&R": "CustomSigmas"
+      },
+      "widgets_values": [
+        "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0\n",
+        6
+      ],
+      "widgets_values_named": {
+        "sigmas_string": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0\n",
+        "interpolate_to_steps": 6
+      }
+    },
+    {
+      "id": 12,
+      "type": "MiniMaxH3SigmaShift",
+      "pos": [
+        2555.494132760293,
+        -500.27990557796625
+      ],
+      "size": [
+        277.26666870117185,
+        82
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "MiniMaxH3SigmaShift"
+      },
+      "widgets_values": [
+        12,
+        3
+      ],
+      "widgets_values_named": {
+        "shift_video": 12,
+        "shift_audio": 3
+      }
+    },
+    {
+      "id": 13,
+      "type": "VedaSparseAttention",
+      "pos": [
+        2872.545286749083,
+        -550.5956314685349
+      ],
+      "size": [
+        340.15,
+        228
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            114
+          ]
+        }
+      ],
+      "title": "⚡ Veda Sparse Attention (MiniMax H3)",
+      "properties": {
+        "cnr_id": "veda-sparse-attention",
+        "ver": "0.3.1",
+        "Node name for S&R": "VedaSparseAttention"
+      },
+      "widgets_values": [
+        "minimax_h3_r2va_veda_preview_fp8.safetensors",
+        "32",
+        "0%",
+        "",
+        "0",
+        true
+      ],
+      "widgets_values_named": {
+        "predictor": "minimax_h3_r2va_veda_preview_fp8.safetensors",
+        "generated_sparsity": "32",
+        "reference_sparsity": "0%",
+        "full_attention_layers": "",
+        "full_attention_steps": "0",
+        "verbose": true
+      }
+    },
+    {
+      "id": 37,
+      "type": "Show any [Crystools]",
+      "pos": [
+        4276.55264088326,
+        -1585.809003128765
+      ],
+      "size": [
+        738.7745389795303,
+        501.7310536229227
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "any_value",
+          "shape": 7,
+          "type": "*",
+          "link": 102
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "ComfyUI-Crystools",
+        "ver": "2f18256c5b5063937106f29a8e0a7db3ae3869b7",
+        "Node name for S&R": "Show any [Crystools]"
+      },
+      "widgets_values": [
+        false,
+        true,
+        ""
+      ],
+      "widgets_values_named": {
+        "console": false,
+        "display": true,
+        "prefix": ""
+      }
+    },
+    {
+      "id": 51,
+      "type": "BB_MiniMaxH3MotionDirectorEditor",
+      "pos": [
+        3088.249898304266,
+        -949.4077203351899
+      ],
+      "size": [
+        620,
+        72
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "storyline",
+          "type": "STRING",
+          "links": [
+            102,
+            121
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "minimax-h3-motion-director",
+        "ver": "0c6a3ff3e421ce68bb3ea261690684cdb3e0887e",
+        "Node name for S&R": "BB_MiniMaxH3MotionDirectorEditor",
+        "mmx_director_widget_state": {
+          "storyline": "{\"version\":1,\"task\":\"r2v\",\"common\":{\"pictures\":[\"amazon.png\",\"barbarian.png\"]},\"segments\":[{\"id\":\"mx3r6z2v9kjuw\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions, stylized PBR textures, and dark fantasy Diablo II aesthetic. Wide establishing shot in the gloomy, fog-covered Blood Moor under an overcast stormy sky. Standing back-to-back on the muddy path are the chibi-proportioned Amazon warrior from <Picture1>—with an oversized head, long blonde high ponytail, ornate golden tiara, burnt-orange tunic, brown leather boots, holding a round golden-bronze shield and a long wooden spear—and the hulking, top-heavy Barbarian from <Picture2>—bald with a tiny brown topknot, an enormous square jaw, a fierce scowl, and a dark brown leather sash across his bare chest, with massive muscular arms and tiny stubby legs. Dozens of tiny screeching red Fallen demons swarm from screen-right toward them. The Amazon <Picture1> raises her round bronze shield on screen-left while the Barbarian <Picture2> pounds his bare fists together on screen-right.\\n\\noverall_soundscape: Deep guttural barbarian grunt, heavy meaty fist-slap, high-pitched chattering screeches of the Fallen demons, and distant thunder.\\n\\nnon_diegetic_music: Tense, brooding Diablo II-style acoustic guitar plucking layered over low ominous dungeon synth drones.\",\"seed\":109882897827974},{\"id\":\"mx3rkz3ppshfd\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and stylized Diablo II visual effects. HARD CUT to a dynamic low-angle medium shot pushing in on the hulking, top-heavy Barbarian from <Picture2> on screen-left. His enormous square jaw clenches in a fierce scowl, his tiny brown topknot bouncing as his massive bare shoulders hunch forward. He leaps off his tiny legs and begins spinning rapidly like a top into an unarmed \\\"Whirlwind\\\" attack, turning into a roaring blur of muscular torso and stylized golden-white cartoon wind streaks as he hurtles across the mud from screen-left toward the swarm of tiny red Fallen demons on screen-right.\\n\\noverall_soundscape: Loud roaring wind vortex, comical high-speed spinning top whistle, and a strained battle roar from the Barbarian.\\n\\nnon_diegetic_music: Heavy tribal war drums and aggressive low brass swell rapidly as the spin accelerates.\",\"seed\":185327808843217},{\"id\":\"mx3rljeqcz2ad\",\"duration\":6,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and Diablo II dark fantasy lighting. HARD CUT to a medium close-up of the chibi-proportioned Amazon warrior from <Picture1> standing calmly on screen-left, her long blonde ponytail swaying and her ornate golden tiara glinting. With an exaggerated eye-roll of annoyance at the Barbarian's flashy spinning, she casually hurls her long wooden spear, which crackles with bright blue-white lightning. The camera whip-pans right to follow the glowing lightning spear flying directly over the spinning Barbarian <Picture2> and striking the lead Fallen shaman on screen-right, zapping the entire demon pack into a shower of cartoonish gold coins and purple potions.\\n\\noverall_soundscape: Sharp electric crackle of Lightning Fury, high-speed spear whoosh, a bright comedic \\\"ZAP-DING!\\\" on impact, and jingling gold coins.\\n\\nnon_diegetic_music: The heavy war drums cut out abruptly, replaced by a single, deflated comedic brass \\\"wah-wah\\\" trombone slide.\",\"seed\":219980933580185},{\"id\":\"mx3rlvqixz16g\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions, vibrant loot glow, and Diablo II Blood Moor scenery. HARD CUT to a wide side-profile shot of the muddy clearing. On screen-right, the hulking Barbarian from <Picture2> wobbles to a dizzy stop, planting his massive bare knuckles in the mud to keep his huge top-heavy body balanced while his giant lower jaw juts out in an exaggerated pout. Meanwhile, the chibi Amazon warrior from <Picture1>—her round golden-bronze shield strapped to her arm and her wooden spear back in hand—casually strolls from screen-right to screen-left, whistling happily while scooping up glowing blue gems and gold coins, completely ignoring him.\\n\\noverall_soundscape: Woozy cartoon wobble sound, cheerful whistling from the Amazon, metallic clinking of gold coins, and a grumpy huff from the Barbarian.\\n\\nnon_diegetic_music: Light, sneaky pizzicato strings and a playful bassoon melody underscoring the Amazon's casual looting.\",\"seed\":159990967712388},{\"id\":\"mx3rmagtelyee\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and high-contrast horror-comedy lighting. HARD CUT to a tight medium shot framing the chibi Amazon from <Picture1> in the foreground on screen-left and the sulking, huge-jawed Barbarian from <Picture2> behind her on screen-right. The Amazon's smug smile vanishes and her large expressive eyes bulge wide in comedic shock as she stares past his massive bare shoulder. Rising silently out of the dark fog directly behind the oblivious Barbarian <Picture2> is a towering, bloated, glowing-blue zombie boss (Corpsefire) flanked by shambling undead minions with glowing yellow eyes.\\n\\noverall_soundscape: A sharp orchestral horror sting, wet zombie groaning, heavy lumbering footsteps in the mud, and a tiny comedic gulp from the Amazon.\\n\\nnon_diegetic_music: The playful pizzicato cuts out instantly, replaced by an ominous low synth bass pulse and eerie dissonant strings.\",\"seed\":280228744943312},{\"id\":\"mx3rmvgy2guos\",\"duration\":6,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon slapstick physics and Diablo II dark fantasy aesthetic. HARD CUT to a medium close-up of the chibi-proportioned Amazon warrior from <Picture1> facing screen-right. Panicking, she plants her tiny leather-booted feet and holds up her round golden-bronze shield to block the towering glowing-blue zombie boss. The zombie swats her shield; with exaggerated cartoon elasticity, the chibi Amazon bounces backward like a rubber ping-pong ball, her long blonde ponytail flying wild and her wooden spear popping out of her hand into the mud as she lands flat on her bottom, dazed.\\n\\noverall_soundscape: Loud resonant bronze gong \\\"CLANG!\\\" on the shield, rubbery cartoon ricochet boing, and a squeaky thud as she lands in the mud.\\n\\nnon_diegetic_music: Frantic, fast-paced snare drum roll building rapid comedic tension.\",\"seed\":8709708411119},{\"id\":\"mx3rn8e3h866r\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and dramatic shadows. HARD CUT to a medium shot of the hulking, top-heavy Barbarian from <Picture2> on screen-right. Seeing the chibi Amazon <Picture1> sitting dazed on screen-left, the Barbarian <Picture2> crosses his enormous bare muscular arms tightly over his dark brown leather sash, puffs out his gigantic square jaw, and turns his bald head stubbornly toward the camera with a smug, petty smirk, refusing to help. Directly behind him on the far right, the glowing-blue Corpsefire zombie raises both massive arms overhead to smash him.\\n\\noverall_soundscape: Loud indignant snort from the Barbarian, meaty thud of crossed arms, and menacing zombie snarls growing louder right behind him.\\n\\nnon_diegetic_music: Suspenseful, tiptoeing timpani beats and a comedic woodwind trill building to a climax.\",\"seed\":109787742402538},{\"id\":\"mx3rnlq1yjkv3\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon athleticism and dynamic camera movement. HARD CUT to a fast tracking shot moving from left to right. Spotting a shiny golden ring glinting on the ground past the zombies, the chibi Amazon warrior from <Picture1> scrambles up, snatches her long wooden spear from the mud, and sprints forward. She jams the spear tip into the dirt right in front of the glowing-blue zombie horde and pole-vaults in a high, graceful arc—her blonde ponytail trailing behind her—soaring clean over the stunned, huge-jawed Barbarian <Picture2> and the towering zombies to land smoothly on screen-right.\\n\\noverall_soundscape: Rapid tiny footsteps, a sharp wooden thud as the spear plants, an energetic cartoon \\\"WHOOSH!\\\" through the air, and a clean landing tap.\\n\\nnon_diegetic_music: Upbeat, heroic orchestral brass fanfare bursts in as she vaults over the danger.\",\"seed\":178915756402875},{\"id\":\"mx3rnzr46x8e0\",\"duration\":6,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon slapstick and Diablo II Blood Moor environment. HARD CUT to a wide shot looking down the muddy trail. Left completely alone as the towering glowing-blue zombie boss slams its fists down behind him, the huge, top-heavy Barbarian from <Picture2> looks back, his tiny eyes bulging out of his bald head in pure cartoon terror. Letting out a scream, he sprints frantically from screen-left to screen-right, his massive bare torso wobbling comically over his tiny legs as he zooms right past the casually waving chibi Amazon <Picture1> with the zombie horde chasing them into the fog.\\n\\noverall_soundscape: Comedic high-pitched panic scream from the Barbarian, rapid pitter-patter bongo-drum running footsteps, and a chorus of angry zombie groans fading into the distance.\\n\\nnon_diegetic_music: Fast, chaotic circus-style galop chase music ending with a sharp comedic cymbal crash and abrupt cut to black.\",\"seed\":263697949786127}]}",
+          "task_type": "r2v — Reference to Video",
+          "total_frames": 1524,
+          "minimax_motion_director_ui": ""
+        }
+      },
+      "widgets_values": [
+        "{\"version\":1,\"task\":\"r2v\",\"common\":{\"pictures\":[\"amazon.png\",\"barbarian.png\"]},\"segments\":[{\"id\":\"mx3r6z2v9kjuw\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions, stylized PBR textures, and dark fantasy Diablo II aesthetic. Wide establishing shot in the gloomy, fog-covered Blood Moor under an overcast stormy sky. Standing back-to-back on the muddy path are the chibi-proportioned Amazon warrior from <Picture1>—with an oversized head, long blonde high ponytail, ornate golden tiara, burnt-orange tunic, brown leather boots, holding a round golden-bronze shield and a long wooden spear—and the hulking, top-heavy Barbarian from <Picture2>—bald with a tiny brown topknot, an enormous square jaw, a fierce scowl, and a dark brown leather sash across his bare chest, with massive muscular arms and tiny stubby legs. Dozens of tiny screeching red Fallen demons swarm from screen-right toward them. The Amazon <Picture1> raises her round bronze shield on screen-left while the Barbarian <Picture2> pounds his bare fists together on screen-right.\\n\\noverall_soundscape: Deep guttural barbarian grunt, heavy meaty fist-slap, high-pitched chattering screeches of the Fallen demons, and distant thunder.\\n\\nnon_diegetic_music: Tense, brooding Diablo II-style acoustic guitar plucking layered over low ominous dungeon synth drones.\",\"seed\":109882897827974},{\"id\":\"mx3rkz3ppshfd\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and stylized Diablo II visual effects. HARD CUT to a dynamic low-angle medium shot pushing in on the hulking, top-heavy Barbarian from <Picture2> on screen-left. His enormous square jaw clenches in a fierce scowl, his tiny brown topknot bouncing as his massive bare shoulders hunch forward. He leaps off his tiny legs and begins spinning rapidly like a top into an unarmed \\\"Whirlwind\\\" attack, turning into a roaring blur of muscular torso and stylized golden-white cartoon wind streaks as he hurtles across the mud from screen-left toward the swarm of tiny red Fallen demons on screen-right.\\n\\noverall_soundscape: Loud roaring wind vortex, comical high-speed spinning top whistle, and a strained battle roar from the Barbarian.\\n\\nnon_diegetic_music: Heavy tribal war drums and aggressive low brass swell rapidly as the spin accelerates.\",\"seed\":185327808843217},{\"id\":\"mx3rljeqcz2ad\",\"duration\":6,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and Diablo II dark fantasy lighting. HARD CUT to a medium close-up of the chibi-proportioned Amazon warrior from <Picture1> standing calmly on screen-left, her long blonde ponytail swaying and her ornate golden tiara glinting. With an exaggerated eye-roll of annoyance at the Barbarian's flashy spinning, she casually hurls her long wooden spear, which crackles with bright blue-white lightning. The camera whip-pans right to follow the glowing lightning spear flying directly over the spinning Barbarian <Picture2> and striking the lead Fallen shaman on screen-right, zapping the entire demon pack into a shower of cartoonish gold coins and purple potions.\\n\\noverall_soundscape: Sharp electric crackle of Lightning Fury, high-speed spear whoosh, a bright comedic \\\"ZAP-DING!\\\" on impact, and jingling gold coins.\\n\\nnon_diegetic_music: The heavy war drums cut out abruptly, replaced by a single, deflated comedic brass \\\"wah-wah\\\" trombone slide.\",\"seed\":219980933580185},{\"id\":\"mx3rlvqixz16g\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions, vibrant loot glow, and Diablo II Blood Moor scenery. HARD CUT to a wide side-profile shot of the muddy clearing. On screen-right, the hulking Barbarian from <Picture2> wobbles to a dizzy stop, planting his massive bare knuckles in the mud to keep his huge top-heavy body balanced while his giant lower jaw juts out in an exaggerated pout. Meanwhile, the chibi Amazon warrior from <Picture1>—her round golden-bronze shield strapped to her arm and her wooden spear back in hand—casually strolls from screen-right to screen-left, whistling happily while scooping up glowing blue gems and gold coins, completely ignoring him.\\n\\noverall_soundscape: Woozy cartoon wobble sound, cheerful whistling from the Amazon, metallic clinking of gold coins, and a grumpy huff from the Barbarian.\\n\\nnon_diegetic_music: Light, sneaky pizzicato strings and a playful bassoon melody underscoring the Amazon's casual looting.\",\"seed\":159990967712388},{\"id\":\"mx3rmagtelyee\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and high-contrast horror-comedy lighting. HARD CUT to a tight medium shot framing the chibi Amazon from <Picture1> in the foreground on screen-left and the sulking, huge-jawed Barbarian from <Picture2> behind her on screen-right. The Amazon's smug smile vanishes and her large expressive eyes bulge wide in comedic shock as she stares past his massive bare shoulder. Rising silently out of the dark fog directly behind the oblivious Barbarian <Picture2> is a towering, bloated, glowing-blue zombie boss (Corpsefire) flanked by shambling undead minions with glowing yellow eyes.\\n\\noverall_soundscape: A sharp orchestral horror sting, wet zombie groaning, heavy lumbering footsteps in the mud, and a tiny comedic gulp from the Amazon.\\n\\nnon_diegetic_music: The playful pizzicato cuts out instantly, replaced by an ominous low synth bass pulse and eerie dissonant strings.\",\"seed\":280228744943312},{\"id\":\"mx3rmvgy2guos\",\"duration\":6,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon slapstick physics and Diablo II dark fantasy aesthetic. HARD CUT to a medium close-up of the chibi-proportioned Amazon warrior from <Picture1> facing screen-right. Panicking, she plants her tiny leather-booted feet and holds up her round golden-bronze shield to block the towering glowing-blue zombie boss. The zombie swats her shield; with exaggerated cartoon elasticity, the chibi Amazon bounces backward like a rubber ping-pong ball, her long blonde ponytail flying wild and her wooden spear popping out of her hand into the mud as she lands flat on her bottom, dazed.\\n\\noverall_soundscape: Loud resonant bronze gong \\\"CLANG!\\\" on the shield, rubbery cartoon ricochet boing, and a squeaky thud as she lands in the mud.\\n\\nnon_diegetic_music: Frantic, fast-paced snare drum roll building rapid comedic tension.\",\"seed\":8709708411119},{\"id\":\"mx3rn8e3h866r\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and dramatic shadows. HARD CUT to a medium shot of the hulking, top-heavy Barbarian from <Picture2> on screen-right. Seeing the chibi Amazon <Picture1> sitting dazed on screen-left, the Barbarian <Picture2> crosses his enormous bare muscular arms tightly over his dark brown leather sash, puffs out his gigantic square jaw, and turns his bald head stubbornly toward the camera with a smug, petty smirk, refusing to help. Directly behind him on the far right, the glowing-blue Corpsefire zombie raises both massive arms overhead to smash him.\\n\\noverall_soundscape: Loud indignant snort from the Barbarian, meaty thud of crossed arms, and menacing zombie snarls growing louder right behind him.\\n\\nnon_diegetic_music: Suspenseful, tiptoeing timpani beats and a comedic woodwind trill building to a climax.\",\"seed\":109787742402538},{\"id\":\"mx3rnlq1yjkv3\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon athleticism and dynamic camera movement. HARD CUT to a fast tracking shot moving from left to right. Spotting a shiny golden ring glinting on the ground past the zombies, the chibi Amazon warrior from <Picture1> scrambles up, snatches her long wooden spear from the mud, and sprints forward. She jams the spear tip into the dirt right in front of the glowing-blue zombie horde and pole-vaults in a high, graceful arc—her blonde ponytail trailing behind her—soaring clean over the stunned, huge-jawed Barbarian <Picture2> and the towering zombies to land smoothly on screen-right.\\n\\noverall_soundscape: Rapid tiny footsteps, a sharp wooden thud as the spear plants, an energetic cartoon \\\"WHOOSH!\\\" through the air, and a clean landing tap.\\n\\nnon_diegetic_music: Upbeat, heroic orchestral brass fanfare bursts in as she vaults over the danger.\",\"seed\":178915756402875},{\"id\":\"mx3rnzr46x8e0\",\"duration\":6,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon slapstick and Diablo II Blood Moor environment. HARD CUT to a wide shot looking down the muddy trail. Left completely alone as the towering glowing-blue zombie boss slams its fists down behind him, the huge, top-heavy Barbarian from <Picture2> looks back, his tiny eyes bulging out of his bald head in pure cartoon terror. Letting out a scream, he sprints frantically from screen-left to screen-right, his massive bare torso wobbling comically over his tiny legs as he zooms right past the casually waving chibi Amazon <Picture1> with the zombie horde chasing them into the fog.\\n\\noverall_soundscape: Comedic high-pitched panic scream from the Barbarian, rapid pitter-patter bongo-drum running footsteps, and a chorus of angry zombie groans fading into the distance.\\n\\nnon_diegetic_music: Fast, chaotic circus-style galop chase music ending with a sharp comedic cymbal crash and abrupt cut to black.\",\"seed\":263697949786127}]}",
+        "r2v — Reference to Video",
+        1524,
+        ""
+      ],
+      "widgets_values_named": {
+        "storyline": "{\"version\":1,\"task\":\"r2v\",\"common\":{\"pictures\":[\"amazon.png\",\"barbarian.png\"]},\"segments\":[{\"id\":\"mx3r6z2v9kjuw\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions, stylized PBR textures, and dark fantasy Diablo II aesthetic. Wide establishing shot in the gloomy, fog-covered Blood Moor under an overcast stormy sky. Standing back-to-back on the muddy path are the chibi-proportioned Amazon warrior from <Picture1>—with an oversized head, long blonde high ponytail, ornate golden tiara, burnt-orange tunic, brown leather boots, holding a round golden-bronze shield and a long wooden spear—and the hulking, top-heavy Barbarian from <Picture2>—bald with a tiny brown topknot, an enormous square jaw, a fierce scowl, and a dark brown leather sash across his bare chest, with massive muscular arms and tiny stubby legs. Dozens of tiny screeching red Fallen demons swarm from screen-right toward them. The Amazon <Picture1> raises her round bronze shield on screen-left while the Barbarian <Picture2> pounds his bare fists together on screen-right.\\n\\noverall_soundscape: Deep guttural barbarian grunt, heavy meaty fist-slap, high-pitched chattering screeches of the Fallen demons, and distant thunder.\\n\\nnon_diegetic_music: Tense, brooding Diablo II-style acoustic guitar plucking layered over low ominous dungeon synth drones.\",\"seed\":109882897827974},{\"id\":\"mx3rkz3ppshfd\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and stylized Diablo II visual effects. HARD CUT to a dynamic low-angle medium shot pushing in on the hulking, top-heavy Barbarian from <Picture2> on screen-left. His enormous square jaw clenches in a fierce scowl, his tiny brown topknot bouncing as his massive bare shoulders hunch forward. He leaps off his tiny legs and begins spinning rapidly like a top into an unarmed \\\"Whirlwind\\\" attack, turning into a roaring blur of muscular torso and stylized golden-white cartoon wind streaks as he hurtles across the mud from screen-left toward the swarm of tiny red Fallen demons on screen-right.\\n\\noverall_soundscape: Loud roaring wind vortex, comical high-speed spinning top whistle, and a strained battle roar from the Barbarian.\\n\\nnon_diegetic_music: Heavy tribal war drums and aggressive low brass swell rapidly as the spin accelerates.\",\"seed\":185327808843217},{\"id\":\"mx3rljeqcz2ad\",\"duration\":6,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and Diablo II dark fantasy lighting. HARD CUT to a medium close-up of the chibi-proportioned Amazon warrior from <Picture1> standing calmly on screen-left, her long blonde ponytail swaying and her ornate golden tiara glinting. With an exaggerated eye-roll of annoyance at the Barbarian's flashy spinning, she casually hurls her long wooden spear, which crackles with bright blue-white lightning. The camera whip-pans right to follow the glowing lightning spear flying directly over the spinning Barbarian <Picture2> and striking the lead Fallen shaman on screen-right, zapping the entire demon pack into a shower of cartoonish gold coins and purple potions.\\n\\noverall_soundscape: Sharp electric crackle of Lightning Fury, high-speed spear whoosh, a bright comedic \\\"ZAP-DING!\\\" on impact, and jingling gold coins.\\n\\nnon_diegetic_music: The heavy war drums cut out abruptly, replaced by a single, deflated comedic brass \\\"wah-wah\\\" trombone slide.\",\"seed\":219980933580185},{\"id\":\"mx3rlvqixz16g\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions, vibrant loot glow, and Diablo II Blood Moor scenery. HARD CUT to a wide side-profile shot of the muddy clearing. On screen-right, the hulking Barbarian from <Picture2> wobbles to a dizzy stop, planting his massive bare knuckles in the mud to keep his huge top-heavy body balanced while his giant lower jaw juts out in an exaggerated pout. Meanwhile, the chibi Amazon warrior from <Picture1>—her round golden-bronze shield strapped to her arm and her wooden spear back in hand—casually strolls from screen-right to screen-left, whistling happily while scooping up glowing blue gems and gold coins, completely ignoring him.\\n\\noverall_soundscape: Woozy cartoon wobble sound, cheerful whistling from the Amazon, metallic clinking of gold coins, and a grumpy huff from the Barbarian.\\n\\nnon_diegetic_music: Light, sneaky pizzicato strings and a playful bassoon melody underscoring the Amazon's casual looting.\",\"seed\":159990967712388},{\"id\":\"mx3rmagtelyee\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and high-contrast horror-comedy lighting. HARD CUT to a tight medium shot framing the chibi Amazon from <Picture1> in the foreground on screen-left and the sulking, huge-jawed Barbarian from <Picture2> behind her on screen-right. The Amazon's smug smile vanishes and her large expressive eyes bulge wide in comedic shock as she stares past his massive bare shoulder. Rising silently out of the dark fog directly behind the oblivious Barbarian <Picture2> is a towering, bloated, glowing-blue zombie boss (Corpsefire) flanked by shambling undead minions with glowing yellow eyes.\\n\\noverall_soundscape: A sharp orchestral horror sting, wet zombie groaning, heavy lumbering footsteps in the mud, and a tiny comedic gulp from the Amazon.\\n\\nnon_diegetic_music: The playful pizzicato cuts out instantly, replaced by an ominous low synth bass pulse and eerie dissonant strings.\",\"seed\":280228744943312},{\"id\":\"mx3rmvgy2guos\",\"duration\":6,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon slapstick physics and Diablo II dark fantasy aesthetic. HARD CUT to a medium close-up of the chibi-proportioned Amazon warrior from <Picture1> facing screen-right. Panicking, she plants her tiny leather-booted feet and holds up her round golden-bronze shield to block the towering glowing-blue zombie boss. The zombie swats her shield; with exaggerated cartoon elasticity, the chibi Amazon bounces backward like a rubber ping-pong ball, her long blonde ponytail flying wild and her wooden spear popping out of her hand into the mud as she lands flat on her bottom, dazed.\\n\\noverall_soundscape: Loud resonant bronze gong \\\"CLANG!\\\" on the shield, rubbery cartoon ricochet boing, and a squeaky thud as she lands in the mud.\\n\\nnon_diegetic_music: Frantic, fast-paced snare drum roll building rapid comedic tension.\",\"seed\":8709708411119},{\"id\":\"mx3rn8e3h866r\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon proportions and dramatic shadows. HARD CUT to a medium shot of the hulking, top-heavy Barbarian from <Picture2> on screen-right. Seeing the chibi Amazon <Picture1> sitting dazed on screen-left, the Barbarian <Picture2> crosses his enormous bare muscular arms tightly over his dark brown leather sash, puffs out his gigantic square jaw, and turns his bald head stubbornly toward the camera with a smug, petty smirk, refusing to help. Directly behind him on the far right, the glowing-blue Corpsefire zombie raises both massive arms overhead to smash him.\\n\\noverall_soundscape: Loud indignant snort from the Barbarian, meaty thud of crossed arms, and menacing zombie snarls growing louder right behind him.\\n\\nnon_diegetic_music: Suspenseful, tiptoeing timpani beats and a comedic woodwind trill building to a climax.\",\"seed\":109787742402538},{\"id\":\"mx3rnlq1yjkv3\",\"duration\":7,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon athleticism and dynamic camera movement. HARD CUT to a fast tracking shot moving from left to right. Spotting a shiny golden ring glinting on the ground past the zombies, the chibi Amazon warrior from <Picture1> scrambles up, snatches her long wooden spear from the mud, and sprints forward. She jams the spear tip into the dirt right in front of the glowing-blue zombie horde and pole-vaults in a high, graceful arc—her blonde ponytail trailing behind her—soaring clean over the stunned, huge-jawed Barbarian <Picture2> and the towering zombies to land smoothly on screen-right.\\n\\noverall_soundscape: Rapid tiny footsteps, a sharp wooden thud as the spear plants, an energetic cartoon \\\"WHOOSH!\\\" through the air, and a clean landing tap.\\n\\nnon_diegetic_music: Upbeat, heroic orchestral brass fanfare bursts in as she vaults over the danger.\",\"seed\":178915756402875},{\"id\":\"mx3rnzr46x8e0\",\"duration\":6,\"prompt\":\"integrated_multimodal_description: Semi-realistic 3D CGI rendering with exaggerated chibi-cartoon slapstick and Diablo II Blood Moor environment. HARD CUT to a wide shot looking down the muddy trail. Left completely alone as the towering glowing-blue zombie boss slams its fists down behind him, the huge, top-heavy Barbarian from <Picture2> looks back, his tiny eyes bulging out of his bald head in pure cartoon terror. Letting out a scream, he sprints frantically from screen-left to screen-right, his massive bare torso wobbling comically over his tiny legs as he zooms right past the casually waving chibi Amazon <Picture1> with the zombie horde chasing them into the fog.\\n\\noverall_soundscape: Comedic high-pitched panic scream from the Barbarian, rapid pitter-patter bongo-drum running footsteps, and a chorus of angry zombie groans fading into the distance.\\n\\nnon_diegetic_music: Fast, chaotic circus-style galop chase music ending with a sharp comedic cymbal crash and abrupt cut to black.\",\"seed\":263697949786127}]}",
+        "task_type": "r2v — Reference to Video",
+        "total_frames": 1524,
+        "minimax_motion_director_ui": ""
+      }
+    },
+    {
+      "id": 56,
+      "type": "BB_MiniMaxH3MotionDirectorPreview",
+      "pos": [
+        3698.198036575134,
+        -390.6773781820291
+      ],
+      "size": [
+        620,
+        72
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "preview",
+          "type": "BB_MM_H3_PREVIEW",
+          "links": [
+            120
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "minimax-h3-motion-director",
+        "ver": "c29d6d692767e424de63e1d392a11d488653c314",
+        "Node name for S&R": "BB_MiniMaxH3MotionDirectorPreview",
+        "mmx_director_widget_state": {
+          "enabled": true,
+          "preview_frames": 16,
+          "preview_fps": 12,
+          "max_resolution": 512,
+          "jpeg_quality": 80,
+          "preview_every": 1,
+          "minimax_motion_director_ui": ""
+        }
+      },
+      "widgets_values": [
+        true,
+        16,
+        12,
+        512,
+        80,
+        1,
+        ""
+      ],
+      "widgets_values_named": {
+        "enabled": true,
+        "preview_frames": 16,
+        "preview_fps": 12,
+        "max_resolution": 512,
+        "jpeg_quality": 80,
+        "preview_every": 1,
+        "minimax_motion_director_ui": ""
+      }
+    },
+    {
+      "id": 60,
+      "type": "BB_MiniMaxH3MotionDirectorRenderer",
+      "pos": [
+        4386.460445658247,
+        -1005.3885252333188
+      ],
+      "size": [
+        620,
+        770
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 114
+        },
+        {
+          "name": "video_vae",
+          "type": "VAE",
+          "link": 115
+        },
+        {
+          "name": "audio_vae",
+          "type": "VAE",
+          "link": 116
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 117
+        },
+        {
+          "name": "sampler",
+          "type": "SAMPLER",
+          "link": 118
+        },
+        {
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 119
+        },
+        {
+          "name": "postprocess",
+          "shape": 7,
+          "type": "BB_MM_H3_POSTPROCESS",
+          "link": null
+        },
+        {
+          "name": "preview",
+          "shape": 7,
+          "type": "BB_MM_H3_PREVIEW",
+          "link": 120
+        },
+        {
+          "name": "storyline",
+          "type": "STRING",
+          "widget": {
+            "name": "storyline"
+          },
+          "link": 121
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "minimax-h3-motion-director",
+        "ver": "a995c766fb323a335ca732e7bd58498af2388ff0",
+        "Node name for S&R": "BB_MiniMaxH3MotionDirectorRenderer",
+        "mmx_director_widget_state": {
+          "storyline": "",
+          "bd_grp_render": "Rendering",
+          "width": 864,
+          "height": 480,
+          "fps": 24,
+          "cfg": 1,
+          "bd_grp_output": "Output",
+          "dirname_prefix": "MiniMaxH3_BB_R2V",
+          "export_mode": "all",
+          "pix_fmt": "yuv420p",
+          "crf": 23,
+          "audio_mode": "generate",
+          "bd_grp_perf": "Performance",
+          "clear_vram_between_segments": true,
+          "low_ram": false,
+          "bd_grp_motion": "Cross-Segment Continuity",
+          "motion_context_enabled": true,
+          "context_length": 22,
+          "source_overlap_frames": 5,
+          "audio_context_enabled": true,
+          "color_reanchor_enabled": false,
+          "pin_renorm_enabled": true
+        }
+      },
+      "widgets_values": [
+        "",
+        "Rendering",
+        864,
+        480,
+        24,
+        1,
+        "Output",
+        "MiniMaxH3_BB_R2V",
+        "all",
+        "yuv420p",
+        23,
+        "generate",
+        "Performance",
+        true,
+        false,
+        "Cross-Segment Continuity",
+        true,
+        22,
+        5,
+        true,
+        false,
+        true
+      ],
+      "widgets_values_named": {
+        "storyline": "",
+        "bd_grp_render": "Rendering",
+        "width": 864,
+        "height": 480,
+        "fps": 24,
+        "cfg": 1,
+        "bd_grp_output": "Output",
+        "dirname_prefix": "MiniMaxH3_BB_R2V",
+        "export_mode": "all",
+        "pix_fmt": "yuv420p",
+        "crf": 23,
+        "audio_mode": "generate",
+        "bd_grp_perf": "Performance",
+        "clear_vram_between_segments": true,
+        "low_ram": false,
+        "bd_grp_motion": "Cross-Segment Continuity",
+        "motion_context_enabled": true,
+        "context_length": 22,
+        "source_overlap_frames": 5,
+        "audio_context_enabled": true,
+        "color_reanchor_enabled": false,
+        "pin_renorm_enabled": true
+      }
+    }
+  ],
+  "links": [
+    [
+      4,
+      7,
+      0,
+      9,
+      0,
+      "MODEL"
+    ],
+    [
+      5,
+      9,
+      0,
+      10,
+      0,
+      "MODEL"
+    ],
+    [
+      6,
+      10,
+      0,
+      12,
+      0,
+      "MODEL"
+    ],
+    [
+      7,
+      12,
+      0,
+      13,
+      0,
+      "MODEL"
+    ],
+    [
+      14,
+      3,
+      0,
+      7,
+      0,
+      "MODEL"
+    ],
+    [
+      102,
+      51,
+      0,
+      37,
+      0,
+      "STRING"
+    ],
+    [
+      114,
+      13,
+      0,
+      60,
+      0,
+      "MODEL"
+    ],
+    [
+      115,
+      1,
+      0,
+      60,
+      1,
+      "VAE"
+    ],
+    [
+      116,
+      2,
+      0,
+      60,
+      2,
+      "VAE"
+    ],
+    [
+      117,
+      5,
+      0,
+      60,
+      3,
+      "CLIP"
+    ],
+    [
+      118,
+      8,
+      0,
+      60,
+      4,
+      "SAMPLER"
+    ],
+    [
+      119,
+      11,
+      0,
+      60,
+      5,
+      "SIGMAS"
+    ],
+    [
+      120,
+      56,
+      0,
+      60,
+      7,
+      "BB_MM_H3_PREVIEW"
+    ],
+    [
+      121,
+      51,
+      0,
+      60,
+      8,
+      "STRING"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "Model",
+      "bounding": [
+        1818.2638166963281,
+        -652.7884948495989,
+        1439.0668216483716,
+        367.4087796518598
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "VAEs",
+      "bounding": [
+        2583.5125235687797,
+        -270.5508227901029,
+        327.30183954487893,
+        266.94462052476797
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1.1178016217499074,
+      "offset": [
+        -4327.9662025121315,
+        915.3821535703097
+      ]
+    },
+    "frontendVersion": "1.59.10",
+    "VHS_latentpreview": false,
+    "VHS_latentpreviewrate": 0,
+    "VHS_MetadataImage": true,
+    "VHS_KeepIntermediate": true
+  },
+  "version": 0.4,
+  "seed_widgets": {}
+}

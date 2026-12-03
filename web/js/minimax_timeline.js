@@ -8,6 +8,11 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import {
+    fromStorylineV1,
+    isStorylineV1,
+    toStorylineV1,
+} from "./minimax_storyline_v1.mjs?boot=storyline_v1";
+import {
     PostprocessConfigStore,
     globalRefineSummary,
     mountPostprocessUI,
@@ -2808,13 +2813,16 @@ class MiniMaxH3MotionDirectorEditor {
     _writeTimelineWidget() {
         if (this.isMixedMode()) {
             if (!this.timelineWidget) return;
-            this.timelineWidget.value = JSON.stringify(stripStorylineOutputFields(this._mixedPayload()));
+            this.timelineWidget.value = JSON.stringify(toStorylineV1(this._mixedPayload(), { fps: this.getFrameRate() }));
             this.node.setDirtyCanvas(true, false);
             return;
         }
         if (!this.timelineWidget) return;
         this.syncFromWidgets();
-        this.timelineWidget.value = JSON.stringify(stripStorylineOutputFields(this.buildTimelinePayload()));
+        this.timelineWidget.value = JSON.stringify(toStorylineV1(
+            stripStorylineOutputFields(this.buildTimelinePayload()),
+            { fps: this.getFrameRate() },
+        ));
         this.node.setDirtyCanvas(true, false);
     }
 
@@ -3880,9 +3888,23 @@ class MiniMaxH3MotionDirectorEditor {
 
     _loadNativeTimelineState(raw, totalFrames, fps) {
         const source = String(raw || "").trim();
+        let value = source;
         if (source) {
             try {
                 const parsed = JSON.parse(source);
+                if (isStorylineV1(parsed)) {
+                    value = JSON.stringify(fromStorylineV1(parsed, {
+                        fps: coerceTimelineFps(fps || 24),
+                        defaultSeed: this.getDefaultSeed(),
+                    }));
+                }
+            } catch {
+                // Legacy parser below owns malformed/non-v1 timeline handling.
+            }
+        }
+        if (value) {
+            try {
+                const parsed = JSON.parse(value);
                 if (parsed && typeof parsed === "object"
                     && !Array.isArray(parsed)
                     && String(parsed.timelineMode || "").trim().toLowerCase() === "mixed") {
@@ -3897,14 +3919,15 @@ class MiniMaxH3MotionDirectorEditor {
             }
         }
         this._mixedLoadedFromSerialized = false;
-        return parseTimeline(raw, totalFrames, fps, this.getDefaultSeed());
+        return parseTimeline(value, totalFrames, fps, this.getDefaultSeed());
     }
 
     _ensureMixedTimeline() {
         if (!this.mixedTimeline) {
             const raw = String(this.timelineWidget?.value || "").trim();
             try {
-                const parsed = JSON.parse(raw || "{}");
+                let parsed = JSON.parse(raw || "{}");
+                if (isStorylineV1(parsed)) parsed = fromStorylineV1(parsed);
                 if (String(parsed?.timelineMode || "").trim().toLowerCase() === "mixed") {
                     this.mixedTimeline = normalizeMixedTimeline(parsed);
                 }

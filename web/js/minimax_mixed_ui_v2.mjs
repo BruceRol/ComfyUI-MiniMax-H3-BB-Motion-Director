@@ -13,6 +13,7 @@ import { inputRelativePath, materializeMaterial } from "./minimax_material_libra
 import { pickMixedMaterial } from "./minimax_mixed_material_picker.mjs";
 import { mt } from "./minimax_mixed_i18n.mjs?boot=mixed_i18n_en_v4";
 import { renderMixedNativeModeCard } from "./minimax_mixed_native_inputs.mjs?boot=mixed_native_v10";
+import { fromStorylineV1, isStorylineV1 } from "./minimax_storyline_v1.mjs?boot=storyline_v1";
 
 const STYLE_ID = "mmx-bb-mixed-mode-integrated-styles";
 const CHUNK_BYTES = 8 * 1024 * 1024;
@@ -257,7 +258,8 @@ export function createDefaultMixedTimeline(editor) {
 
 export function parseOrCreateMixedTimeline(editor) {
     try {
-        const parsed = JSON.parse(String(editor?.timelineWidget?.value || "{}"));
+        let parsed = JSON.parse(String(editor?.timelineWidget?.value || "{}"));
+        if (isStorylineV1(parsed)) parsed = fromStorylineV1(parsed);
         if (String(parsed?.timelineMode || "").toLowerCase() === "mixed") {
             canonicalRunSelection(parsed);
             return normalizeMixedTimeline(parsed, { idFactory: uid });

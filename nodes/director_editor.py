@@ -25,8 +25,9 @@ class BB_MiniMaxH3MotionDirectorEditor:
 
     @classmethod
     def INPUT_TYPES(cls):
-        # The storyline JSON is the node's contract; task_type and total_frames are the
-        # hidden widgets the Generation page writes into it.
+        # The storyline JSON is the node's contract. task_type and total_frames are hidden
+        # widgets that only restore a saved workflow: storyline v1 writes the task as
+        # ``task`` and derives the total from the segment durations.
         return {"required": {**storyline_input(), **editor_storyline_ui_inputs()}}
 
     RETURN_TYPES = ("STRING",)
@@ -45,5 +46,5 @@ class BB_MiniMaxH3MotionDirectorEditor:
     )
 
     def storyline(self, storyline: str = "", task_type: str = "", total_frames: int = 0) -> tuple[str]:
-        """No execution here: the widget value is the UI's serialized storyline JSON. ComfyUI passes every declared input as a keyword argument, so the hidden Generation widgets (task_type, total_frames) are accepted and ignored: the JSON already carries them."""
+        """No execution here: the widget value is the UI's serialized storyline JSON. ComfyUI passes every declared input as a keyword argument, so the hidden Generation widgets (task_type, total_frames) are accepted and ignored: storyline v1 carries the task and the durations, and the legacy v5 JSON already carries both."""
         return (str(storyline or ""),)
