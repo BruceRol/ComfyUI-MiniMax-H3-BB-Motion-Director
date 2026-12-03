@@ -226,7 +226,9 @@ class ClipWriter:
                 f"Clip writer needs 3 channels for rgb24, got {tuple(frames.shape)} "
                 f"for {self.filename}."
             )
-        # The plan canvas is authoritative; without one the frame size is the canvas.
+        # The writer canvas is authoritative (the Postprocess output size when Postprocess
+        # is active, otherwise the plan canvas); frames on the larger render canvas are
+        # center-cropped, never resampled.
         canvas_w = self.width or int(frames.shape[2])
         canvas_h = self.height or int(frames.shape[1])
         canvas_w -= canvas_w % 2

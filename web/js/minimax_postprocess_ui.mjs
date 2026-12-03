@@ -43,7 +43,8 @@ const POST_LABELS = {
     "global_refine.megapixels": "Megapixels",
     "global_refine.width": "Width",
     "global_refine.height": "Height",
-    resolved_target: "Final Size",
+    internal_size: "Internal Size",
+    output_size: "Output Size",
 };
 
 const POST_OPTION_LABELS = {
@@ -106,8 +107,10 @@ export function serializePostprocessConfig(raw) {
     return JSON.stringify(normalizePostprocessConfig(raw));
 }
 
-function snap(value) { return Math.max(32, Math.round(Number(value || 32) / 32) * 32); }
+function snap(value) { return Math.max(32, Math.ceil(Number(value || 32) / 32) * 32); }
+function even(value) { const size = Math.max(32, Math.round(Number(value || 32))); return size - size % 2; }
 
+/** Render canvas: the requested size ceiled to the 32px sampling grid. */
 export function resolveGlobalTarget(config, directorWidth = 864, directorHeight = 480) {
     const global = normalizePostprocessConfig(config).global_refine;
     if (global.resolution_mode === "follow_director") return [snap(directorWidth), snap(directorHeight)];
@@ -116,6 +119,17 @@ export function resolveGlobalTarget(config, directorWidth = 864, directorHeight 
     const aw = Number(match?.[1] || 16), ah = Number(match?.[2] || 9);
     const scale = Math.sqrt(Math.max(0.1, Number(global.megapixels || 1)) * 1024 * 1024 / (aw * ah));
     return [snap(aw * scale), snap(ah * scale)];
+}
+
+/** Exact clip size: the requested size, even, never above the render canvas. */
+export function resolveOutputTarget(config, directorWidth = 864, directorHeight = 480) {
+    const global = normalizePostprocessConfig(config).global_refine;
+    if (global.resolution_mode === "follow_director") return [even(directorWidth), even(directorHeight)];
+    if (global.resolution_mode === "custom") return [even(global.width), even(global.height)];
+    const match = String(global.aspect || "16:9").match(/^(\d+):(\d+)$/);
+    const aw = Number(match?.[1] || 16), ah = Number(match?.[2] || 9);
+    const scale = Math.sqrt(Math.max(0.1, Number(global.megapixels || 1)) * 1024 * 1024 / (aw * ah));
+    return [even(aw * scale), even(ah * scale)];
 }
 
 export function setGlobalUpscaleEnabled(config, enabled) {
@@ -155,6 +169,7 @@ export function globalRefineSummary(config, width = 864, height = 480) {
     }
     if (global.mode === "upscale") {
         const [targetW, targetH] = resolveGlobalTarget(config, width, height);
+        const [outputW, outputH] = resolveOutputTarget(config, width, height);
         let method = global.upscale_method === "upscale_model" ? (global.upscale_model || "Upscale Model") : "Lanczos";
         if (global.upscale_method === "nvidia_rtx_vsr") {
             const quality = String(global.vsr_quality || "high");
@@ -162,7 +177,10 @@ export function globalRefineSummary(config, width = 864, height = 480) {
         } else if (global.upscale_method === "h3_learned_latent") {
             method = "H3 Learned Latent";
         }
-        parts.push(`${method} → ${targetW}×${targetH}`);
+        const size = outputW === targetW && outputH === targetH
+            ? `${targetW}×${targetH}`
+            : `${outputW}×${outputH} (render ${targetW}×${targetH})`;
+        parts.push(`${method} → ${size}`);
     }
     return parts.join(" · ");
 }
@@ -228,7 +246,7 @@ function ensureStyles() {
 .mmx-post-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px}.mmx-post-field{display:grid;grid-template-columns:minmax(82px,.9fr) minmax(0,1.2fr);align-items:center;gap:6px;min-width:0;font-size:11px;color:#aaa}
 .mmx-post-field input,.mmx-post-field select{min-width:0;width:100%;height:26px;border:1px solid #3b3b3b;border-radius:4px;background:#242424;color:#ddd;padding:2px 5px;box-sizing:border-box}
 .mmx-post-field input[type=checkbox]{width:auto;height:auto;justify-self:start}.mmx-post-wide{grid-column:1/-1}.mmx-post-conditional{min-width:0}.mmx-post-conditional[hidden],.mmx-post-section-body[hidden]{display:none!important}
-.mmx-post-result{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 7px;border-radius:4px;background:#202020}.mmx-post-result b{color:#ddd;font-size:12px}
+.mmx-post-result{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding:5px 7px;border-radius:4px;background:#202020}.mmx-post-result b{color:#ddd;font-size:12px}
 .mmx-post-advanced>summary{cursor:pointer;color:#bbb;font-size:12px;font-weight:650;padding:3px}
 .mmx-post-disabled{opacity:.52}.mmx-post-capability{font-size:10px;color:#999}.mmx-post-capability.bad{color:#ff8d8d}
 @media(max-width:980px){.mmx-post-grid{grid-template-columns:1fr}}
@@ -281,9 +299,12 @@ export function mountPostprocessUI(container, store, { fetchApi, directorSize = 
               ${field("Resolution", "global_refine.resolution_mode", "select", options([["follow_director","Follow Director"],["aspect_megapixels","Aspect + Megapixels"],["custom","Custom"]]))}
               ${conditional("aspect", field("Aspect", "global_refine.aspect", "select", options([["1:1","1:1"],["4:3","4:3"],["3:4","3:4"],["16:9","16:9"],["9:16","9:16"],["21:9","21:9"]])))}
               ${conditional("megapixels", field("Megapixels", "global_refine.megapixels", "number", 'min="0.1" max="16" step="0.1"'))}
-              ${conditional("width", field("Width", "global_refine.width", "number", 'min="32" max="8192" step="32"'))}
-              ${conditional("height", field("Height", "global_refine.height", "number", 'min="32" max="8192" step="32"'))}
-              <div class="mmx-post-result mmx-post-wide"><span data-field-label="resolved_target">Final Size</span><b data-resolved-target></b></div>
+              ${conditional("width", field("Width", "global_refine.width", "number", 'min="32" max="8192" step="2"'))}
+              ${conditional("height", field("Height", "global_refine.height", "number", 'min="32" max="8192" step="2"'))}
+              <div class="mmx-post-result mmx-post-wide">
+                <span><span data-post-text="internal_size">Internal Size</span> <b data-resolved-target></b></span>
+                <span><span data-post-text="output_size">Output Size</span> <b data-output-target></b></span>
+              </div>
             </div>
           </div>
         </div>
@@ -354,7 +375,9 @@ export function mountPostprocessUI(container, store, { fetchApi, directorSize = 
         const [w, h] = directorSize();
         root.querySelector('[data-summary="global_refine"]').textContent = globalRefineSummary(config, w, h);
         const [tw, th] = resolveGlobalTarget(config, w, h);
+        const [ow, oh] = resolveOutputTarget(config, w, h);
         root.querySelector("[data-resolved-target]").textContent = `${tw}×${th}`;
+        root.querySelector("[data-output-target]").textContent = `${ow}×${oh}`;
         root.querySelector('[data-section="global_refine"]').classList.toggle("mmx-post-disabled", !config.global_refine.enabled);
     };
     const unsubscribe = store.subscribe(render);

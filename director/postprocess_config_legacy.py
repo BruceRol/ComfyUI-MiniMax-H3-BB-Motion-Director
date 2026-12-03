@@ -149,7 +149,14 @@ def _parse_numeric_schedule(
 
 
 def _snap(value: int, multiple: int = CANVAS_MULTIPLE) -> int:
-    return max(multiple, int(round(int(value) / multiple)) * multiple)
+    # Ceil to the sampling grid: the render canvas must never be smaller than the
+    # exact output size the clip writer crops back down to.
+    return max(multiple, int(math.ceil(int(value) / multiple)) * multiple)
+
+
+def _even(value: int) -> int:
+    value = max(32, int(value))
+    return value - value % 2
 
 
 def normalize_postprocess_config(raw: Any) -> dict[str, Any]:
@@ -211,8 +218,8 @@ def normalize_postprocess_config(raw: Any) -> dict[str, Any]:
     )
     g["aspect"] = str(g_raw.get("aspect") or "16:9")
     g["megapixels"] = _float(g_raw.get("megapixels"), 1.0, 0.1, 16.0)
-    g["width"] = _snap(_int(g_raw.get("width"), 1376, 32, 8192))
-    g["height"] = _snap(_int(g_raw.get("height"), 768, 32, 8192))
+    g["width"] = _even(_int(g_raw.get("width"), 1376, 32, 8192))
+    g["height"] = _even(_int(g_raw.get("height"), 768, 32, 8192))
     g["rtx_deblur_enabled"] = _bool(g_raw.get("rtx_deblur_enabled"), False)
     g["rtx_deblur_quality"] = _choice(
         g_raw.get("rtx_deblur_quality"), {"low", "medium", "high", "ultra"}, "medium"
@@ -286,12 +293,12 @@ def resolve_vsr_quality_name(config: dict[str, Any]) -> str:
     return f"HIGHBITRATE_{quality.upper()}"
 
 
-def resolve_upscale_target(config: dict[str, Any], director_width: int, director_height: int) -> tuple[int, int]:
+def _requested_target(config: dict[str, Any], director_width: int, director_height: int) -> tuple[int, int]:
     mode = config.get("resolution_mode") or "follow_director"
     if mode == "follow_director":
-        return _snap(director_width), _snap(director_height)
+        return int(director_width), int(director_height)
     if mode == "custom":
-        return _snap(int(config.get("width") or director_width)), _snap(int(config.get("height") or director_height))
+        return int(config.get("width") or director_width), int(config.get("height") or director_height)
     try:
         aw, ah = (int(part) for part in str(config.get("aspect") or "16:9").split(":", 1))
         if aw <= 0 or ah <= 0:
@@ -300,7 +307,19 @@ def resolve_upscale_target(config: dict[str, Any], director_width: int, director
         aw, ah = 16, 9
     pixels = max(0.1, float(config.get("megapixels") or 1.0)) * 1024 * 1024
     scale = math.sqrt(pixels / (aw * ah))
-    return _snap(round(aw * scale)), _snap(round(ah * scale))
+    return round(aw * scale), round(ah * scale)
+
+
+def resolve_upscale_target(config: dict[str, Any], director_width: int, director_height: int) -> tuple[int, int]:
+    """Render canvas: the requested size ceiled to the 32px sampling grid."""
+    width, height = _requested_target(config, director_width, director_height)
+    return _snap(width), _snap(height)
+
+
+def resolve_output_target(config: dict[str, Any], director_width: int, director_height: int) -> tuple[int, int]:
+    """Exact clip size: the requested size, even, never above the render canvas."""
+    width, height = _requested_target(config, director_width, director_height)
+    return _even(width), _even(height)
 
 
 def postprocess_config_identity(config: dict[str, Any]) -> dict[str, Any]:
@@ -319,5 +338,5 @@ __all__ = [
     "normalize_postprocess_config", "serialize_postprocess_config",
     "refine_executed_steps_for", "refine_passes_for", "refine_pass_settings_for",
     "refine_seed_for", "resolve_vsr_quality_name",
-    "resolve_upscale_target", "postprocess_config_identity",
+    "resolve_upscale_target", "resolve_output_target", "postprocess_config_identity",
 ]

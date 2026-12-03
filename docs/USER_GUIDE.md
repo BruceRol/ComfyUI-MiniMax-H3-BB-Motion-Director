@@ -381,7 +381,7 @@ This is also why a low-resolution first pass is efficient: spend upscale/refine 
 | 2 | Global Refine master | Enables/disables the global refine pipeline |
 | 3 | Secondary Sampling | Second H3 sampling pass; seed, denoise and steps are configurable |
 | 4 | Upscale | Selects H3 Learned Latent or other available upscale paths |
-| 5 | Output Resolution | Sets the postprocess target size |
+| 5 | Output Resolution | Sets the exact clip size; the refine render canvas is ceiled to the 32px grid and center-cropped back to this size on write |
 | 6 | NVIDIA RTX Deblur | Optional RTX deblur; requires the corresponding NVIDIA runtime/hardware |
 | 7 | Advanced Settings | Less commonly changed parameters |
 

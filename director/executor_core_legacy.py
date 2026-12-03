@@ -39,7 +39,7 @@ from .clip_stream import ClipStreamState
 from .clip_window import ClipWindow
 from .clip_writer import ClipWriterManager
 from .low_ram import context_tail_frames, resolve_low_ram
-from .postprocess_config import normalize_postprocess_config
+from .postprocess_config import normalize_postprocess_config, resolve_output_target, resolve_upscale_target
 from .refine_sampling import apply_global_refine
 from .seam_report import build_seam_report_lines
 from .preview_manager import DirectorPreviewManager
@@ -400,14 +400,23 @@ def execute_director_plan_core(
     timeline_seg_total = max(timeline_seg_total, len(all_segments))
 
     low_ram_enabled = resolve_low_ram(low_ram, default=True)
+    # The Postprocess output size is the clip writer canvas when Postprocess is
+    # active; the plan canvas stays authoritative when it is off. The refine passes
+    # still run on the 32px render canvas, which the writer crops back to the exact
+    # output size.
+    writer_w, writer_h = int(plan.width or 0), int(plan.height or 0)
+    render_w, render_h = writer_w, writer_h
+    if global_refine_config.get("enabled"):
+        writer_w, writer_h = resolve_output_target(global_refine_config, writer_w, writer_h)
+        render_w, render_h = resolve_upscale_target(global_refine_config, plan.width, plan.height)
     writer_manager = ClipWriterManager(
         node_id=node_id,
         dirname_prefix=dirname_prefix,
         pix_fmt=pix_fmt,
         crf=crf,
         fps=float(plan.frame_rate or 24.0),
-        width=int(plan.width or 0),
-        height=int(plan.height or 0),
+        width=writer_w,
+        height=writer_h,
     )
 
     reports: list[str] = [plan_summary(plan), "", "Execution path: ComfyUI official MiniMax H3"]
@@ -432,6 +441,10 @@ def execute_director_plan_core(
         f"H3 spatial stride: {int(plan_spatial_stride)} "
         f"(authoritative canvas {int(plan.width)}x{int(plan.height)})"
     )
+    if (writer_w, writer_h) != (int(plan.width or 0), int(plan.height or 0)):
+        reports.append(f"Clip writer canvas: {writer_w}x{writer_h} (Postprocess output)")
+    if (render_w, render_h) != (writer_w, writer_h):
+        reports.append(f"Postprocess render canvas: {render_w}x{render_h} (32px grid, cropped to output)")
     reports.append(f"Sampling mode: {sampling_mode} (automatic connection detection)")
     if sampling_mode == "internal":
         reports.append(f"Sampler source: internal {sampler}")
